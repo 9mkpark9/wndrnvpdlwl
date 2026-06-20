@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대전 중구청 · 오늘 더 빛나다</title>
+  <meta name="description" content="대전 중구의 축제와 행정 정보를 한 화면에서 만나는 인터랙티브 공식 웹사이트" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Playfair+Display:wght@700;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="assets/css/main.css" />
+</head>
+<body>
+  <!-- ============================================================
+       0. Skip Link (접근성)
+       ============================================================ -->
+  <a href="#main" class="skip-link">본문 바로가기</a>
+
+  <!-- ============================================================
+       0-A. 도시 정보 바 (날씨/미세먼지/인구 - 시연 데이터)
+       ============================================================ -->
+  <div class="info-bar" id="infoBar" aria-label="중구 도시 정보">
+    <div class="info-bar__inner">
+      <ul class="info-bar__stats">
+        <li><i aria-hidden="true">🌤</i>대전 중구 <strong>24°</strong><span>맑음</span></li>
+        <li><i aria-hidden="true">🍃</i>미세먼지 <strong>좋음</strong><span>23㎍/㎥</span></li>
+        <li><i aria-hidden="true">👥</i>인구 <strong>224,581</strong><span>명</span></li>
+        <li class="info-bar__date"><i aria-hidden="true">📅</i>오늘은 축제가 <strong>2건</strong> 진행 중</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       1. 상단 보조 링크
+       ============================================================ -->
+  <div class="top-bar" id="topBar">
+    <div class="top-bar__inner">
+      <ul class="top-bar__links">
+        <li><a href="#">대표누리집</a></li>
+        <li><a href="#">문화관광</a></li>
+        <li><a href="#">효월드</a></li>
+        <li><a href="#">보건소</a></li>
+        <li><a href="#">중구통</a></li>
+        <li><a href="#">중구의회</a></li>
+      </ul>
+      <ul class="top-bar__util">
+        <li><button type="button" class="top-bar__lang">KOR</button></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       2. 메인 헤더 (투명 → hover 시 흰색 전환 + 메가메뉴)
+       ============================================================ -->
+  <header class="site-header" id="siteHeader" aria-label="중구청 주요 메뉴">
+    <div class="site-header__inner">
+      <a href="#" class="site-header__logo" aria-label="대전 중구청 홈">
+        <span class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="36" height="36" class="junggu-symbol">
+            <circle cx="24" cy="9" r="5.5" fill="#0b67a3"/>
+            <circle cx="10" cy="16" r="5.2" fill="#f47a20"/>
+            <circle cx="38" cy="16" r="5.2" fill="#64bd45"/>
+            <circle cx="12" cy="34" r="5.2" fill="#64bd45"/>
+            <circle cx="38" cy="34" r="5.2" fill="#f47a20"/>
+            <path d="M24 17v15.5c0 5.1-3.8 8.5-9.2 8.5" fill="none" stroke="#0b67a3" stroke-width="6.2" stroke-linecap="round"/>
+            <circle cx="24" cy="24" r="3.1" fill="#0b67a3"/>
+          </svg>
+        </span>
+        <span class="logo-text">
+          <strong>대전 중구</strong>
+          <em>Daejeon Jung-gu</em>
+        </span>
+      </a>
+
+      <nav class="primary-nav" aria-label="주요 메뉴">
+        <ul class="primary-nav__list">
+          <li class="primary-nav__item" data-menu="info">
+            <a href="#">정보공개</a>
+          </li>
+          <li class="primary-nav__item" data-menu="civil">
+            <a href="#">민원·행정</a>
+          </li>
+          <li class="primary-nav__item" data-menu="news">
+            <a href="#">중구소식</a>
+          </li>
+          <li class="primary-nav__item" data-menu="forum">
+            <a href="#">구민광장</a>
+          </li>
+          <li class="primary-nav__item" data-menu="about">
+            <a href="#">중구소개</a>
+          </li>
+          <li class="primary-nav__item" data-menu="field">
+            <a href="#">분야별정보</a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="site-header__util">
+        <button type="button" class="util-btn util-btn--search" aria-label="검색 열기">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+          </svg>
+        </button>
+        <button type="button" class="util-btn util-btn--login" data-open="login">
+          <span>로그인</span>
+        </button>
+        <button type="button" class="util-btn util-btn--all" aria-label="전체메뉴 열기">
+          <span class="util-btn__bar"></span>
+          <span class="util-btn__bar"></span>
+          <span class="util-btn__bar"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 메가메뉴 -->
+    <div class="mega-menu" id="megaMenu" role="region" aria-label="상세 메뉴">
+      <div class="mega-menu__inner">
+        <!-- 정보공개 -->
+        <div class="mega-panel" data-panel="info">
+          <div class="mega-panel__intro">
+            <h3>정보공개</h3>
+            <p>중구의 행정과 예산을 투명하게 공개합니다.</p>
+          </div>
+          <ul class="mega-panel__cols">
+            <li><strong>정보공개 일반</strong><a href="#">정보공개 안내</a><a href="#">청구안내</a><a href="#">사전공표목록</a></li>
+            <li><strong>예산·결산</strong><a href="#">예산공시</a><a href="#">결산공시</a><a href="#">재정운용</a></li>
+            <li><strong>업무공개</strong><a href="#">조직도</a><a href="#">업무계획</a><a href="#">통계자료</a></li>
+            <li><strong>회의·공청</strong><a href="#">위원회</a><a href="#">회의록</a><a href="#">공청회</a></li>
+          </ul>
+          <ul class="mega-panel__quick">
+            <li><a href="#">예산공시 바로가기</a></li>
+            <li><a href="#">정보공개 청구</a></li>
+            <li><a href="#">조직도</a></li>
+          </ul>
+        </div>
+
+        <!-- 민원·행정 -->
+        <div class="mega-panel" data-panel="civil">
+          <div class="mega-panel__intro">
+            <h3>민원·행정</h3>
+            <p>구민을 위한 신속하고 편리한 민원 처리</p>
+          </div>
+          <ul class="mega-panel__cols">
+            <li><strong>종합민원안내</strong><a href="#">민원실 안내</a><a href="#">무인민원발급기</a><a href="#">민원후견인제도</a></li>
+            <li><strong>민원정보</strong><a href="#">민원편람</a><a href="#">정부24</a><a href="#">대형폐기물</a></li>
+            <li><strong>민원신고센터</strong><a href="#">중구에 바란다</a><a href="#">나의 민원 보기</a><a href="#">환경신문고</a></li>
+            <li><strong>여권안내</strong><a href="#">여권발급</a><a href="#">여권조회</a><a href="#">여권서식</a></li>
+          </ul>
+          <ul class="mega-panel__quick">
+            <li><a href="#">여권발급</a></li>
+            <li><a href="#">대형폐기물</a></li>
+            <li><a href="#">무인민원발급기</a></li>
+            <li><a href="#">민원서식</a></li>
+          </ul>
+        </div>
+
+        <!-- 중구소식 -->
+        <div class="mega-panel" data-panel="news">
+          <div class="mega-panel__intro">
+            <h3>중구소식</h3>
+            <p>오늘의 중구, 새로운 이야기를 만나보세요.</p>
+          </div>
+          <ul class="mega-panel__cols">
+            <li><strong>공지사항</strong><a href="#">일반공지</a><a href="#">고시공고</a><a href="#">채용공고</a></li>
+            <li><strong>보도자료</strong><a href="#">최근 보도자료</a><a href="#">사진뉴스</a><a href="#">중구신문</a></li>
+            <li><strong>행사·축제</strong><a href="#">월간 축제</a><a href="#">행사 신청</a><a href="#">기관 일정</a></li>
+            <li><strong>입찰·계약</strong><a href="#">입찰공고</a><a href="#">계약현황</a><a href="#">수의계약</a></li>
+          </ul>
+          <ul class="mega-panel__quick">
+            <li><a href="#section-festival">대표 축제 보기</a></li>
+            <li><a href="#section-calendar">월간 축제 캘린더</a></li>
+            <li><a href="#">공지사항</a></li>
+          </ul>
+        </div>
+
+        <!-- 구민광장 -->
+        <div class="mega-panel" data-panel="forum">
+          <div class="mega-panel__intro">
+            <h3>구민광장</h3>
+            <p>구민의 목소리가 정책이 되는 공간입니다.</p>
+          </div>
+          <ul class="mega-panel__cols">
+            <li><strong>참여마당</strong><a href="#">중구에 바란다</a><a href="#">구민제안</a><a href="#">설문조사</a></li>
+            <li><strong>소통마당</strong><a href="#">자유게시판</a><a href="#">칭찬합시다</a><a href="#">자주묻는질문</a></li>
+            <li><strong>구청장에게</strong><a href="#">구청장 인사말</a><a href="#">구정소식</a><a href="#">현장방문</a></li>
+            <li><strong>주민자치</strong><a href="#">주민자치회</a><a href="#">동행정복지센터</a><a href="#">반상회</a></li>
+          </ul>
+          <ul class="mega-panel__quick">
+            <li><a href="#">중구에 바란다</a></li>
+            <li><a href="#">구민제안</a></li>
+            <li><a href="#">자주묻는질문</a></li>
+          </ul>
+        </div>
+
+        <!-- 중구소개 -->
+        <div class="mega-panel" data-panel="about">
+          <div class="mega-panel__intro">
+            <h3>중구소개</h3>
+            <p>대전의 중심, 중구를 소개합니다.</p>
+          </div>
+          <ul class="mega-panel__cols">
+            <li><strong>중구이야기</strong><a href="#">중구 소개</a><a href="#">상징</a><a href="#">역사</a></li>
+            <li><strong>중구 둘러보기</strong><a href="#section-map">중구 지도</a><a href="#">동별 소개</a><a href="#">관광지</a></li>
+            <li><strong>중구 통계</strong><a href="#">인구</a><a href="#">행정</a><a href="#">교통</a></li>
+            <li><strong>찾아오시는 길</strong><a href="#">청사 안내</a><a href="#">교통편</a><a href="#">주차안내</a></li>
+          </ul>
+          <ul class="mega-panel__quick">
+            <li><a href="#section-map">중구 지도</a></li>
+            <li><a href="#">청사 안내</a></li>
+            <li><a href="#">관광지</a></li>
+          </ul>
+        </div>
+
+        <!-- 분야별정보 -->
+        <div class="mega-panel" data-panel="field">
+          <div class="mega-panel__intro">
+            <h3>분야별정보</h3>
+            <p>생활에 필요한 모든 정보를 한 곳에서.</p>
+          </div>
+          <ul class="mega-panel__cols">
+            <li><strong>복지</strong><a href="#">복지서비스</a><a href="#">노인복지</a><a href="#">아동·청소년</a></li>
+            <li><strong>문화·관광</strong><a href="#">문화행사</a><a href="#">관광지</a><a href="#">축제</a></li>
+            <li><strong>경제·일자리</strong><a href="#">일자리</a><a href="#">중소기업</a><a href="#">전통시장</a></li>
+            <li><strong>환경·교통</strong><a href="#">환경보호</a><a href="#">교통정보</a><a href="#">주차안내</a></li>
+          </ul>
+          <ul class="mega-panel__quick">
+            <li><a href="#">복지서비스</a></li>
+            <li><a href="#">일자리</a></li>
+            <li><a href="#">교통정보</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       3. 우측 고정 퀵 메뉴
+       ============================================================ -->
+  <aside class="quick-nav" id="quickNav" aria-label="퀵 메뉴">
+    <ul>
+      <li>
+        <button type="button" class="quick-nav__btn" data-open="login">
+          <span class="quick-nav__icon" aria-hidden="true">👤</span>
+          <span class="quick-nav__label">로그인</span>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="quick-nav__btn quick-nav__btn--passport" data-open="passport">
+          <span class="quick-nav__icon" aria-hidden="true">🎫</span>
+          <span class="quick-nav__label">축제 여권</span>
+          <span class="quick-nav__badge" id="favBadge" hidden>0</span>
+        </button>
+      </li>
+      <li>
+        <a href="#section-calendar" class="quick-nav__btn">
+          <span class="quick-nav__icon" aria-hidden="true">📅</span>
+          <span class="quick-nav__label">월간 축제</span>
+        </a>
+      </li>
+      <li>
+        <a href="#section-festival" class="quick-nav__btn">
+          <span class="quick-nav__icon" aria-hidden="true">🔎</span>
+          <span class="quick-nav__label">축제 검색</span>
+        </a>
+      </li>
+      <li>
+        <button type="button" class="quick-nav__btn" id="toTop">
+          <span class="quick-nav__icon" aria-hidden="true">↑</span>
+          <span class="quick-nav__label">맨 위로</span>
+        </button>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- 모바일 하단 탭바 -->
+  <nav class="mobile-tabbar" aria-label="모바일 메뉴">
+    <a href="#hero"><span aria-hidden="true">🏠</span>홈</a>
+    <a href="#section-festival"><span aria-hidden="true">🎆</span>축제</a>
+    <button type="button" data-open="passport"><span aria-hidden="true">🎫</span>여권</button>
+    <a href="#section-calendar"><span aria-hidden="true">📅</span>월간</a>
+    <button type="button" data-open="login"><span aria-hidden="true">👤</span>로그인</button>
+  </nav>
+
+  <main id="main">
+    <!-- ============================================================
+         4. Hero - 숲 패럴랙스 인트로 (sticky 스크롤 기반)
+         ============================================================ -->
+    <section class="hero" id="hero" aria-label="중구 인트로">
+      <div class="hero__sticky">
+        <!-- 숲 패럴랙스 레이어 -->
+        <div class="forest" id="forest" aria-hidden="true">
+          <div class="forest__layer" id="bg"><img src="assets/img/forest-bg.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="mbt"><img src="assets/img/forest-mbt.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="lp"><img src="assets/img/forest-lp.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="rbt"><img src="assets/img/forest-rbt.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="lt"><img src="assets/img/forest-lt.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="rt"><img src="assets/img/forest-rt.png" alt="" /></div>
+        </div>
+
+        <!-- 어둠 → 빛 그라디언트 (가독성용) -->
+        <div class="hero__veil" aria-hidden="true"></div>
+
+        <!-- 폭죽 (fireworks-js 라이브러리) -->
+        <div class="hero__fireworks" id="fireworks"></div>
+
+        <!-- 중앙 카피 영역 -->
+        <div class="hero__content">
+          <p class="hero__eyebrow" data-reveal>대전 중구청 공식 누리집 · MY JUNG-GU PASSPORT</p>
+          <h1 class="hero__title" data-split>
+            <span>중구의</span> <span>축제를</span> <span>여권에</span> <span>담다</span>
+          </h1>
+          <p class="hero__desc" data-reveal data-reveal-delay="0.4">
+            오늘의 민원과 우리 동네 축제를 한눈에 — 여권에 스탬프를 모으듯 중구를 탐험하세요.
+          </p>
+
+          <form class="hero__search" role="search" data-reveal data-reveal-delay="0.6" onsubmit="event.preventDefault()">
+            <input type="search" placeholder="무엇을 찾고 계신가요? 예: 여권, 대형폐기물, 축제, 주차" aria-label="통합검색" />
+            <button type="submit" aria-label="검색">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>
+              </svg>
+            </button>
+          </form>
+
+          <div class="hero__shortcuts" data-reveal data-reveal-delay="0.8">
+            <button type="button" class="hero__chip hero__chip--primary" data-open="passport">
+              <span aria-hidden="true">🎫</span> 축제 여권 만들기
+            </button>
+            <a href="#section-calendar" class="hero__chip">
+              <span aria-hidden="true">📅</span> 월간 축제
+            </a>
+            <a href="#section-admin" class="hero__chip">
+              <span aria-hidden="true">📋</span> 민원 바로가기
+            </a>
+          </div>
+        </div>
+
+        <!-- 스크롤 진행 인디케이터 -->
+        <div class="hero__scroll-hint" aria-hidden="true">
+          <span>SCROLL TO ENTER</span>
+          <i></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         5. Quick Intro - 축제 인트로 / 카운트업
+         ============================================================ -->
+    <section class="quick-intro" aria-label="중구 축제 요약">
+      <div class="container">
+        <p class="section-eyebrow" data-reveal>FESTIVAL OVERVIEW</p>
+        <h2 class="section-title" data-split>우리 동네 축제를 스크롤로 만나다</h2>
+        <p class="section-lead" data-reveal data-reveal-delay="0.3">
+          중구의 대표 축제부터 동네 작은 축제까지, 한 페이지에서 모두 만나보세요.
+        </p>
+
+        <ul class="stat-grid">
+          <li>
+            <strong class="stat__num" data-count="12">0</strong>
+            <span>연간 대표 축제</span>
+          </li>
+          <li>
+            <strong class="stat__num" data-count="22">0</strong>
+            <span>중구 행정동 수</span>
+          </li>
+          <li>
+            <strong class="stat__num" data-count="320">0</strong>
+            <span>월평균 행사 신청</span>
+          </li>
+          <li>
+            <strong class="stat__num" data-count="58">0</strong>
+            <span>관광·문화 명소</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         6. 대표 축제 - 가로 카드형 자동 전환 섹션
+         ============================================================ -->
+    <section class="festival-stage festival-showcase" id="section-festival" aria-label="대표 축제">
+      <div class="festival-bg" id="festivalBg"></div>
+      <div class="festival-num" id="festivalNum" aria-hidden="true">01</div>
+
+      <div class="festival-stage__inner festival-showcase__inner container">
+        <header class="festival-header festival-showcase__header">
+          <p class="section-eyebrow">HOME · FESTIVAL</p>
+          <h2 class="festival-stage__title">동을 선택해 축제를 만나보세요</h2>
+          <p class="festival-showcase__lead">
+            한 축제씩 숨기지 않고 옆으로 펼쳐 보여줍니다. 시간이 지나면 다음 축제로 자연스럽게 넘어갑니다.
+          </p>
+        </header>
+
+        <div class="festival-showcase__layout">
+          <div class="festival-card festival-feature" id="festivalCard">
+            <div class="festival-card__topline">
+              <span class="festival-card__tag" id="fTag">FESTIVAL 01</span>
+              <span class="festival-card__status" id="fStatus" data-status="none">미등록</span>
+            </div>
+            <h3 class="festival-card__title" id="fTitle">효문화뿌리축제</h3>
+            <p class="festival-card__desc" id="fDesc">
+              대전 중구의 대표 가족 문화 축제. 효(孝)의 가치를 현대적으로 풀어낸 체험과 공연이 가득한 가을 축제입니다.
+            </p>
+            <dl class="festival-card__meta">
+              <div><dt>기간</dt><dd id="fDate">2026.10 예정</dd></div>
+              <div><dt>장소</dt><dd id="fPlace">뿌리공원 일원</dd></div>
+              <div><dt>주관</dt><dd id="fHost">대전 중구청</dd></div>
+            </dl>
+            <div class="festival-card__actions">
+              <button type="button" class="btn btn--primary" id="fDetail">자세히 보기 →</button>
+              <button type="button" class="btn btn--fav" id="fFav" aria-pressed="false">
+                <span class="heart" aria-hidden="true">🎫</span>
+                <span class="label">여권에 담기</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="festival-carousel" aria-label="대표 축제 카드 목록">
+            <div class="festival-carousel__viewport" id="festivalViewport">
+              <div class="festival-track" id="festivalTrack"></div>
+            </div>
+            <ol class="festival-progress" id="festivalProgress" aria-label="축제 진행 상태"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         7. 월간 축제 캘린더
+         ============================================================ -->
+    <section class="calendar-section" id="section-calendar" aria-label="월간 축제 캘린더">
+      <div class="container">
+        <p class="section-eyebrow" data-reveal>MONTHLY CALENDAR</p>
+        <h2 class="section-title" data-split>한 달의 축제를 한 화면에</h2>
+
+        <div class="calendar">
+          <div class="calendar__head">
+            <button type="button" id="calPrev" aria-label="이전 달">‹</button>
+            <h3 id="calLabel">2026년 6월</h3>
+            <button type="button" id="calNext" aria-label="다음 달">›</button>
+          </div>
+
+          <div class="calendar__weekdays" aria-hidden="true">
+            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+          </div>
+          <div class="calendar__grid" id="calGrid"></div>
+
+          <div class="calendar__legend">
+            <span><i style="background:#ff7a59"></i> 가족·문화</span>
+            <span><i style="background:#ffb347"></i> 전통·역사</span>
+            <span><i style="background:#5cc6ff"></i> 마을·생활</span>
+            <span><i style="background:#a78bfa"></i> 야간·빛</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         8. 중구 지도 인터랙션
+         ============================================================ -->
+    <section class="map-section" id="section-map" aria-label="중구 지도">
+      <div class="container map-section__inner">
+        <div>
+          <p class="section-eyebrow" data-reveal>JUNG-GU MAP</p>
+          <h2 class="section-title" data-split>중구의 모든 순간을 지도 위에서</h2>
+          <p class="section-lead" data-reveal data-reveal-delay="0.3">
+            동 위에 마우스를 올리거나 클릭해 동별 축제와 행정복지센터 정보를 확인하세요.
+          </p>
+          <a href="중구 지도/index.html" class="btn btn--ghost" target="_blank" rel="noopener">
+            전체 지도 인터랙션 열기 →
+          </a>
+        </div>
+        <a href="중구 지도/index.html" class="map-card map-card--image" target="_blank" rel="noopener" aria-label="전체 지도 인터랙션 열기">
+          <img src="중구 지도/중구.jpg" alt="대전 중구 행정동 지도" />
+          <span class="map-card__badge">INTERACTIVE MAP</span>
+          <span class="map-card__cta">전체 지도 열기 →</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         8-B. 사용자 유형별 진입 (중구민/관광객/사업자/청년·가족/어르신)
+         ============================================================ -->
+    <section class="audience-section" aria-label="사용자 유형별 바로가기">
+      <div class="container">
+        <p class="section-eyebrow" data-reveal>WHO ARE YOU?</p>
+        <h2 class="section-title" data-split>나에게 맞는 정보를 한 번에</h2>
+        <p class="section-lead" data-reveal data-reveal-delay="0.3">
+          중구민·관광객·사업자 등 유형을 선택하면 관련 서비스가 모입니다.
+        </p>
+
+        <div class="audience-grid">
+          <button type="button" class="audience-card" data-audience="local">
+            <span class="audience-card__icon" aria-hidden="true">🏠</span>
+            <span class="audience-card__name">중구민</span>
+            <span class="audience-card__desc">민원, 복지, 동 행정복지센터</span>
+          </button>
+          <button type="button" class="audience-card" data-audience="tourist">
+            <span class="audience-card__icon" aria-hidden="true">🎆</span>
+            <span class="audience-card__name">관광객</span>
+            <span class="audience-card__desc">축제, 관광지, 맛집·숙소</span>
+          </button>
+          <button type="button" class="audience-card" data-audience="biz">
+            <span class="audience-card__icon" aria-hidden="true">💼</span>
+            <span class="audience-card__name">사업자</span>
+            <span class="audience-card__desc">인허가, 입찰, 보조금</span>
+          </button>
+          <button type="button" class="audience-card" data-audience="youth">
+            <span class="audience-card__icon" aria-hidden="true">👨‍👩‍👧</span>
+            <span class="audience-card__name">청년·가족</span>
+            <span class="audience-card__desc">육아, 청년 일자리, 교육</span>
+          </button>
+          <button type="button" class="audience-card" data-audience="senior">
+            <span class="audience-card__icon" aria-hidden="true">🧑‍🦳</span>
+            <span class="audience-card__name">어르신</span>
+            <span class="audience-card__desc">노인복지, 효월드, 건강</span>
+          </button>
+        </div>
+
+        <div class="audience-result" id="audienceResult" hidden></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         9. 자주 찾는 민원 + 중구 소식
+         ============================================================ -->
+    <section class="admin-section" id="section-admin" aria-label="행정 정보">
+      <div class="container">
+        <p class="section-eyebrow" data-reveal>QUICK ADMIN</p>
+        <h2 class="section-title" data-split>민원은 빠르게, 소식은 한눈에</h2>
+
+        <div class="admin-grid">
+          <div class="admin-col">
+            <h3>자주 찾는 민원</h3>
+            <ul class="admin-list">
+              <li><a href="#"><span>여권 발급</span><em>OFTEN</em></a></li>
+              <li><a href="#"><span>대형폐기물 신청</span><em>NEW</em></a></li>
+              <li><a href="#"><span>무인민원발급기</span><em>24H</em></a></li>
+              <li><a href="#"><span>민원서식 다운로드</span></a></li>
+              <li><a href="#"><span>주차 민원</span></a></li>
+              <li><a href="#"><span>복지 신청</span></a></li>
+            </ul>
+          </div>
+
+          <div class="admin-col">
+            <h3>오늘의 중구 소식</h3>
+            <ul class="news-list">
+              <li>
+                <span class="news-list__tag">공지</span>
+                <a href="#">2026년 효문화뿌리축제 운영자 모집 안내</a>
+                <time>06.14</time>
+              </li>
+              <li>
+                <span class="news-list__tag news-list__tag--ev">행사</span>
+                <a href="#">중구 온마을축제 사전 신청 안내</a>
+                <time>06.12</time>
+              </li>
+              <li>
+                <span class="news-list__tag news-list__tag--gov">고시</span>
+                <a href="#">2026년 도시계획 시설 결정 고시</a>
+                <time>06.10</time>
+              </li>
+              <li>
+                <span class="news-list__tag">공지</span>
+                <a href="#">하절기 무인민원발급기 운영시간 조정</a>
+                <time>06.07</time>
+              </li>
+            </ul>
+          </div>
+
+          <div class="admin-col">
+            <h3>분야별 정보</h3>
+            <ul class="field-grid">
+              <li><a href="#">복지<span>+ 132</span></a></li>
+              <li><a href="#">교통<span>+ 48</span></a></li>
+              <li><a href="#">환경<span>+ 87</span></a></li>
+              <li><a href="#">재난안전<span>+ 24</span></a></li>
+              <li><a href="#">문화관광<span>+ 65</span></a></li>
+              <li><a href="#">경제·일자리<span>+ 41</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       10. 인구 현황
+       ============================================================ -->
+  <section class="population-section" aria-label="대전 중구 인구 현황">
+    <div class="container population-section__inner population-section__inner--image">
+      <img src="assets/img/population-status.svg" alt="중구 224,581명, 대전시 1,442,213명 인구 현황" />
+    </div>
+  </section>
+
+  <!-- ============================================================
+       11. Footer
+       ============================================================ -->
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <div class="site-footer__col">
+        <strong>대전광역시 중구청</strong>
+        <p>(35110) 대전광역시 중구 중앙로 100 (대흥동)</p>
+        <p>대표전화 042-606-6114 · FAX 042-606-6100</p>
+      </div>
+      <ul class="site-footer__links">
+        <li><a href="#">개인정보처리방침</a></li>
+        <li><a href="#">이메일무단수집거부</a></li>
+        <li><a href="#">저작권정책</a></li>
+        <li><a href="#">웹접근성 안내</a></li>
+      </ul>
+      <p class="site-footer__copy">© Daejeon Jung-gu. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       11. 로그인 모달
+       ============================================================ -->
+  <div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+    <div class="modal__dim" data-close></div>
+    <div class="modal__panel">
+      <button type="button" class="modal__close" aria-label="닫기" data-close>×</button>
+      <h2 class="modal__title" id="loginTitle">로그인</h2>
+      <p class="modal__desc">중구청 통합 계정으로 관심 축제를 저장하세요.</p>
+
+      <form class="login-form" onsubmit="event.preventDefault(); document.dispatchEvent(new CustomEvent('jg:login'));">
+        <label>
+          <span>아이디</span>
+          <input type="text" autocomplete="username" required />
+        </label>
+        <label>
+          <span>비밀번호</span>
+          <input type="password" autocomplete="current-password" required />
+        </label>
+        <div class="login-form__row">
+          <label class="check"><input type="checkbox" /><span>아이디 저장</span></label>
+          <div class="login-form__links">
+            <a href="#">아이디 찾기</a>
+            <a href="#">비밀번호 찾기</a>
+          </div>
+        </div>
+        <button type="submit" class="btn btn--primary btn--block">로그인</button>
+        <p class="login-form__signup">아직 회원이 아니신가요? <a href="#">회원가입</a></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       12. 축제 여권 패널
+       ============================================================ -->
+  <div class="modal modal--side" id="passportPanel" role="dialog" aria-modal="true" aria-labelledby="passportTitle" hidden>
+    <div class="modal__dim" data-close></div>
+    <div class="modal__panel modal__panel--side passport">
+      <button type="button" class="modal__close" aria-label="닫기" data-close>×</button>
+
+      <header class="passport__cover">
+        <span class="passport__eyebrow">DAEJEON · JUNG-GU</span>
+        <h2 class="passport__title" id="passportTitle">나의 중구 축제 여권</h2>
+        <p class="passport__owner" id="passportOwner">게스트 여행자</p>
+      </header>
+
+      <div class="passport__stats">
+        <div>
+          <strong id="passportCount">0</strong>
+          <span>수집한 스탬프</span>
+        </div>
+        <div>
+          <strong id="passportVisited">0</strong>
+          <span>참여 완료</span>
+        </div>
+        <div>
+          <strong id="passportTotal">6</strong>
+          <span>전체 축제</span>
+        </div>
+      </div>
+
+      <h3 class="passport__sub">SCROLL · 스탬프 모음</h3>
+      <ul class="passport__stamps" id="stampGrid"></ul>
+
+      <p class="passport__empty" id="passportEmpty">
+        아직 모은 스탬프가 없습니다.<br>
+        축제 카드의 <strong>여권에 담기</strong> 버튼으로 스탬프를 모아보세요.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       13. 축제 상세 모달
+       ============================================================ -->
+  <div class="modal modal--full" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+    <div class="modal__dim" data-close></div>
+    <div class="modal__panel modal__panel--full">
+      <button type="button" class="modal__close" aria-label="닫기" data-close>×</button>
+      <div class="detail">
+        <div class="detail__visual" id="detailVisual"></div>
+        <div class="detail__body">
+          <span class="festival-card__tag" id="detailTag"></span>
+          <h2 class="modal__title" id="detailTitle"></h2>
+          <p class="detail__desc" id="detailDesc"></p>
+          <dl class="festival-card__meta">
+            <div><dt>기간</dt><dd id="detailDate"></dd></div>
+            <div><dt>장소</dt><dd id="detailPlace"></dd></div>
+            <div><dt>주관</dt><dd id="detailHost"></dd></div>
+          </dl>
+          <h3 class="detail__sub">주요 프로그램</h3>
+          <ul class="detail__programs" id="detailPrograms"></ul>
+          <div class="festival-card__actions">
+            <button type="button" class="btn btn--primary" id="detailFav">관심 축제 등록</button>
+            <a href="#" class="btn btn--ghost">교통·주차 안내 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/fireworks-js@2.10.7/dist/index.umd.js"></script>
+  <script src="assets/js/main.js?v=7" defer></script>
+</body>
+</html>

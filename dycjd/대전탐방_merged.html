@@ -1,0 +1,2078 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>대전탐방 · 숲에서 시작하다</title>
+  <meta name="description" content="대전 중구의 숲에서 출발해 동별 축제를 지도와 캘린더 위에서 탐방하세요." />
+
+  <link rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="" />
+
+  <style>
+    /* ── Font policy: Paperlogy 9Black (titles) / Pretendard Regular (body) ── */
+    @font-face {
+      font-family: "Paperlogy";
+      src: url("../assets/fonts/Paperlogy-9Black.woff2") format("woff2");
+      font-weight: 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Pretendard";
+      src: url("../assets/fonts/Pretendard-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --font-title: "Paperlogy", "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-body:  "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+      --c-brand: #d63b3b;
+      --c-brand-deep: #b62a2a;
+      --c-accent: #ffb347;
+      --c-gold: #ffd76e;
+      --c-warm: #ff7a59;
+      --c-ink: #1d1f2c;
+      --c-ink-2: #4a4f63;
+      --c-paper: #f5ede0;
+      --c-line: #e6e0d0;
+      --max-w: 1200px;
+      --t-fast: 200ms cubic-bezier(.2,.7,.2,1);
+      --t-base: 400ms cubic-bezier(.2,.7,.2,1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      font-weight: 400;
+      color: var(--c-ink);
+      background: #fff;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+    img { max-width: 100%; }
+
+    h1, h2, h3,
+    .section-title,
+    .modal__title,
+    .map-panel-title,
+    .hero__title,
+    .dt-header__logo span,
+    .dong-card__name,
+    .intro-card h3,
+    .feature-card h3,
+    .map-section h2,
+    .dj-map-embed__panel h2,
+    .dong-list h3,
+    .calendar__label,
+    .pillar h3 {
+      font-family: var(--font-title);
+      font-weight: 900;
+      letter-spacing: -.01em;
+    }
+
+    .container { width: min(var(--max-w), 100% - 48px); margin-inline: auto; }
+    .skip-link {
+      position: absolute; left: -9999px;
+      background: var(--c-ink); color: #fff;
+      padding: 8px 12px; border-radius: 6px;
+    }
+    .skip-link:focus { left: 16px; top: 16px; z-index: 9999; }
+
+    /* ── Header ── */
+    .dt-header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--c-line);
+    }
+    .dt-header__inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+    .dt-header__logo {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 18px;
+    }
+    .dt-header__logo i {
+      width: 32px; height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--c-brand), var(--c-accent));
+      display: grid; place-items: center;
+      color: #fff; font-style: normal; font-size: 16px; font-family: var(--font-title);
+    }
+
+    .dt-nav { display: flex; gap: 4px; }
+    .dt-nav__item { position: relative; }
+    .dt-nav__top {
+      display: inline-block;
+      padding: 10px 14px;
+      font-size: 14px; color: var(--c-ink-2);
+      border-radius: 8px;
+      transition: color var(--t-fast), background-color var(--t-fast);
+    }
+    .dt-nav__item:hover .dt-nav__top,
+    .dt-nav__top:focus-visible {
+      color: var(--c-brand);
+      background: rgba(214, 59, 59, 0.06);
+    }
+    .dt-nav__sub {
+      position: absolute; top: 100%; left: 0;
+      min-width: 180px;
+      background: #fff;
+      border: 1px solid var(--c-line);
+      border-radius: 10px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.08);
+      padding: 8px;
+      display: none;
+      list-style: none;
+      margin: 0;
+    }
+    .dt-nav__item:hover .dt-nav__sub,
+    .dt-nav__item:focus-within .dt-nav__sub { display: block; }
+    .dt-nav__sub a {
+      display: block;
+      padding: 8px 10px;
+      font-size: 13px;
+      border-radius: 6px;
+      color: var(--c-ink-2);
+      transition: background-color var(--t-fast), color var(--t-fast);
+    }
+    .dt-nav__sub a:hover { background: var(--c-paper); color: var(--c-brand); }
+
+    .dt-header__actions { display: flex; align-items: center; gap: 18px; }
+    .dt-header__auth {
+      font-size: 13px;
+      color: var(--c-ink-2);
+      position: relative;
+      transition: color var(--t-fast);
+    }
+    .dt-header__auth:hover { color: var(--c-brand); }
+    .dt-header__auth + .dt-header__auth::before {
+      content: "";
+      position: absolute; left: -10px; top: 50%;
+      transform: translateY(-50%);
+      width: 1px; height: 12px;
+      background: var(--c-line);
+    }
+    @media (max-width: 900px) { .dt-nav { display: none; } }
+
+    /* ── Hero - 숲 패럴랙스 ── */
+    .hero {
+      position: relative;
+      height: 240vh;
+      background: #000;
+      color: #fff;
+      isolation: isolate;
+    }
+    .hero__sticky {
+      position: sticky; top: 0;
+      height: 100vh; min-height: 600px;
+      overflow: hidden;
+    }
+    .forest { position: absolute; inset: 0; z-index: 1; }
+    .forest__layer {
+      position: absolute; inset: 0;
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+    .forest__layer img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none; user-select: none;
+    }
+    .forest__layer--tree { mix-blend-mode: screen; }
+
+    .hero__veil {
+      position: absolute; inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 45%, transparent 0%, rgba(0,0,0,0.18) 55%, rgba(0,0,0,0.55) 100%),
+        linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 30%, transparent 70%, rgba(0,0,0,0.55) 100%);
+    }
+    .hero__content {
+      position: relative; z-index: 4;
+      height: 100%;
+      display: flex; flex-direction: column; justify-content: center;
+      width: min(var(--max-w), 100% - 48px);
+      margin-inline: auto;
+      padding: 80px 0;
+      text-shadow: 0 4px 32px rgba(0,0,0,0.45);
+    }
+    .hero__eyebrow {
+      font-family: var(--font-body);
+      font-size: 12px; letter-spacing: .32em;
+      color: rgba(255,255,255,0.7);
+      margin: 0 0 24px;
+    }
+    .hero__title {
+      font-size: clamp(40px, 7.6vw, 96px);
+      line-height: 1.05;
+      margin: 0 0 24px;
+      display: flex; flex-wrap: wrap; gap: 0 .25em;
+    }
+    .hero__title span {
+      display: inline-block;
+      opacity: 0; transform: translateY(40%);
+      background: linear-gradient(180deg, #fff 0%, #ffd9b4 100%);
+      -webkit-background-clip: text; background-clip: text;
+      color: transparent;
+      transition: opacity 600ms ease, transform 700ms cubic-bezier(.2,.7,.2,1);
+    }
+    .hero__title.is-on span { opacity: 1; transform: translateY(0); }
+    .hero__title.is-on span:nth-child(1){ transition-delay:.05s }
+    .hero__title.is-on span:nth-child(2){ transition-delay:.15s }
+    .hero__title.is-on span:nth-child(3){ transition-delay:.25s }
+    .hero__title.is-on span:nth-child(4){ transition-delay:.35s }
+
+    .hero__desc {
+      font-size: clamp(15px, 1.6vw, 18px);
+      color: rgba(255,255,255,0.85);
+      margin: 0 0 36px;
+      max-width: 560px;
+    }
+    .hero__shortcuts { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero__chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 22px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      border-radius: 999px;
+      font-size: 14px;
+      transition: background-color var(--t-fast), transform var(--t-fast);
+    }
+    .hero__chip:hover { background: rgba(255,255,255,0.22); transform: translateY(-2px); }
+    .hero__chip--primary {
+      background: linear-gradient(135deg, var(--c-brand), var(--c-brand-deep));
+      border-color: var(--c-brand);
+      box-shadow: 0 12px 28px rgba(214,59,59,.35);
+    }
+    .hero__chip--primary:hover { background: linear-gradient(135deg, var(--c-brand-deep), #8e1f1f); }
+    .hero__scroll-hint {
+      position: absolute; left: 50%; bottom: 32px; z-index: 4;
+      transform: translateX(-50%);
+      display: grid; place-items: center; gap: 8px;
+      font-size: 11px; letter-spacing: .3em;
+      color: rgba(255,255,255,.75);
+    }
+    .hero__scroll-hint i {
+      width: 1px; height: 36px;
+      background: rgba(255,255,255,.5);
+      position: relative; overflow: hidden;
+    }
+    .hero__scroll-hint i::after {
+      content: ""; position: absolute; top: -100%; left: 0; right: 0;
+      height: 100%; background: #fff;
+      animation: scrollLine 1.8s ease-in-out infinite;
+    }
+    @keyframes scrollLine { to { top: 100%; } }
+
+    /* ── 공통 섹션 ── */
+    .section { padding: 100px 0; }
+    .section-eyebrow {
+      font-family: var(--font-body);
+      font-size: 12px; letter-spacing: .32em;
+      color: var(--c-brand);
+      margin: 0 0 16px;
+    }
+    .section-title {
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.2;
+      margin: 0 0 16px;
+    }
+    .section-lead {
+      font-size: 16px;
+      color: var(--c-ink-2);
+      max-width: 720px;
+      margin: 0 0 48px;
+    }
+    [data-reveal] {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 700ms ease var(--reveal-delay, 0s),
+                  transform 700ms cubic-bezier(.2,.7,.2,1) var(--reveal-delay, 0s);
+    }
+    [data-reveal].is-on { opacity: 1; transform: translateY(0); }
+
+    /* ══════════════════════════════════════════════════════
+       WEVEN 메인 페이지 수동 복제 — wv1760319186530892.zaemit.com
+       ══════════════════════════════════════════════════════ */
+
+    /* WEVEN 공통 버튼 */
+    .wm-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 30px;
+      background: #fff;
+      color: #1d1f2c;
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 0;
+      border: 1px solid #fff;
+      transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+    }
+    .wm-btn:hover {
+      background: transparent;
+      color: #fff;
+      border-color: #fff;
+    }
+    .wm-btn--outline {
+      background: transparent;
+      color: #fff;
+      border-color: rgba(255,255,255,0.7);
+    }
+    .wm-btn--outline:hover { background: #fff; color: #1d1f2c; }
+
+    /* WEVEN 히어로 swiper (2슬라이드) */
+    .wm-hero {
+      position: relative;
+      width: 100%;
+      height: clamp(560px, 78vh, 760px);
+      overflow: hidden;
+      isolation: isolate;
+      color: #fff;
+    }
+    .wm-hero__track {
+      position: absolute; inset: 0;
+    }
+    .wm-hero__slide {
+      position: absolute; inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-color: #2c5e7a;
+      opacity: 0;
+      transform: scale(1.05);
+      transition: opacity 900ms ease, transform 6000ms ease;
+      display: flex; align-items: center;
+    }
+    .wm-hero__slide.is-active {
+      opacity: 1;
+      transform: scale(1);
+      z-index: 1;
+    }
+    .wm-hero__veil {
+      position: absolute; inset: 0;
+      background:
+        linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 30%, rgba(0,0,0,0.15) 70%, rgba(0,0,0,0.55) 100%);
+      pointer-events: none;
+    }
+    .wm-hero__caption {
+      position: relative; z-index: 2;
+      padding: 80px 0;
+    }
+    .wm-hero__caption h1 {
+      font-size: clamp(34px, 5.4vw, 64px);
+      font-weight: 900;
+      line-height: 1.2;
+      margin: 0 0 20px;
+      max-width: 880px;
+      text-shadow: 0 4px 30px rgba(0,0,0,0.35);
+      letter-spacing: -.01em;
+    }
+    .wm-hero__caption h1 a {
+      color: inherit;
+      transition: opacity var(--t-fast);
+    }
+    .wm-hero__caption h1 a:hover { opacity: .85; }
+    .wm-hero__caption p {
+      font-family: var(--font-body);
+      font-size: clamp(15px, 1.6vw, 18px);
+      max-width: 560px;
+      color: rgba(255,255,255,0.92);
+      margin: 0 0 36px;
+      line-height: 1.8;
+      font-weight: 400;
+    }
+    .wm-hero__nav {
+      position: absolute;
+      bottom: 32px; left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .wm-hero__arrow {
+      width: 42px; height: 42px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      font-size: 22px;
+      display: grid; place-items: center;
+      transition: background-color var(--t-fast);
+    }
+    .wm-hero__arrow:hover { background: rgba(255,255,255,0.35); }
+    .wm-hero__dots {
+      display: flex; gap: 8px;
+    }
+    .wm-hero__dots button {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.4);
+      transition: background-color var(--t-fast), transform var(--t-fast);
+    }
+    .wm-hero__dots button.is-active {
+      background: #fff;
+      transform: scale(1.3);
+    }
+    @media (max-width: 720px) {
+      .wm-hero__caption { padding: 60px 0 100px; }
+    }
+
+    /* WEVEN 실시간 인기 지도 인트로 */
+    .wm-popular {
+      background: rgb(252, 245, 232);
+      padding: 110px 0;
+      color: var(--c-ink);
+    }
+    .wm-eyebrow {
+      font-family: var(--font-body);
+      font-size: 13px;
+      letter-spacing: .04em;
+      color: var(--c-ink-2);
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+    .wm-popular h2 {
+      font-size: clamp(28px, 4.4vw, 44px);
+      line-height: 1.25;
+      margin: 0 0 56px;
+      letter-spacing: -.01em;
+    }
+    .wm-popular__grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 56px;
+      align-items: center;
+    }
+    .wm-popular__lead h3 {
+      font-size: clamp(20px, 2.4vw, 26px);
+      line-height: 1.35;
+      margin: 0 0 18px;
+    }
+    .wm-popular__lead p {
+      font-size: 16px;
+      color: var(--c-ink-2);
+      line-height: 1.85;
+      margin: 0;
+      max-width: 460px;
+    }
+    .wm-popular__visual {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 16px;
+    }
+    .wm-popular__thumb {
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 10;
+      background-size: cover;
+      background-position: center;
+      overflow: hidden;
+      transition: transform var(--t-base), box-shadow var(--t-base);
+    }
+    .wm-popular__thumb:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 50px rgba(0,0,0,0.18);
+    }
+    .wm-popular__thumb-label {
+      position: absolute; left: 24px; bottom: 24px;
+      padding: 10px 18px;
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      font-size: 13px;
+      letter-spacing: .02em;
+      backdrop-filter: blur(8px);
+    }
+    .wm-popular__thumbs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .wm-popular__mini {
+      aspect-ratio: 4 / 3;
+      background-size: cover;
+      background-position: center;
+      transition: transform var(--t-fast), box-shadow var(--t-fast);
+    }
+    .wm-popular__mini:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 16px 30px rgba(0,0,0,0.15);
+    }
+    @media (max-width: 900px) {
+      .wm-popular__grid { grid-template-columns: 1fr; gap: 36px; }
+    }
+
+    /* WEVEN 추천 3카드 */
+    .wm-cards {
+      background: #fff;
+      padding: 120px 0;
+      color: var(--c-ink);
+    }
+    .wm-cards h2 {
+      font-size: clamp(28px, 4.4vw, 44px);
+      line-height: 1.25;
+      margin: 0 0 20px;
+      letter-spacing: -.01em;
+    }
+    .wm-cards__lead {
+      font-size: 16px;
+      color: var(--c-ink-2);
+      line-height: 1.8;
+      max-width: 640px;
+      margin: 0 0 56px;
+    }
+    .wm-cards__grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+    }
+    .wm-card {
+      background: #fff;
+      transition: transform var(--t-base);
+    }
+    .wm-card:hover { transform: translateY(-6px); }
+    .wm-card__thumb {
+      aspect-ratio: 4 / 3;
+      background-size: cover;
+      background-position: center;
+      background-color: var(--c-paper);
+      margin-bottom: 24px;
+    }
+    .wm-card__body {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .wm-card__num {
+      font-family: var(--font-title);
+      font-size: 14px;
+      color: var(--c-brand);
+      letter-spacing: .12em;
+    }
+    .wm-card h3 {
+      font-size: clamp(20px, 2vw, 24px);
+      line-height: 1.3;
+      margin: 4px 0;
+      letter-spacing: -.01em;
+    }
+    .wm-card__sub {
+      font-size: 14px;
+      color: var(--c-ink-2);
+      font-weight: 500;
+      margin: 0;
+    }
+    .wm-card__desc {
+      font-size: 14px;
+      color: var(--c-ink-2);
+      line-height: 1.75;
+      margin: 8px 0 0;
+    }
+    @media (max-width: 900px) {
+      .wm-cards__grid { grid-template-columns: 1fr; gap: 28px; }
+    }
+
+    /* WEVEN CTA 섹션 */
+    .wm-cta {
+      position: relative;
+      min-height: clamp(420px, 56vh, 580px);
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: #fff;
+      display: flex; align-items: center;
+      isolation: isolate;
+    }
+    .wm-cta__veil {
+      position: absolute; inset: 0; z-index: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.55) 100%);
+    }
+    .wm-cta__inner {
+      position: relative; z-index: 1;
+      padding: 100px 0;
+      width: 100%;
+      text-align: left;
+    }
+    .wm-cta h2 {
+      font-size: clamp(28px, 4.6vw, 48px);
+      line-height: 1.25;
+      margin: 0 0 18px;
+      max-width: 820px;
+      letter-spacing: -.01em;
+      text-shadow: 0 4px 28px rgba(0,0,0,0.35);
+    }
+    .wm-cta p {
+      font-size: clamp(15px, 1.6vw, 18px);
+      max-width: 560px;
+      color: rgba(255,255,255,0.92);
+      margin: 0 0 32px;
+      line-height: 1.7;
+    }
+
+    /* Floating 캘린더 버튼 */
+    .fab-calendar {
+      position: fixed;
+      right: 28px; bottom: 28px;
+      z-index: 80;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 14px 22px 14px 18px;
+      background: var(--c-brand);
+      color: #fff;
+      border-radius: 999px;
+      box-shadow: 0 18px 40px rgba(214,59,59,0.4);
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform var(--t-fast), background-color var(--t-fast), box-shadow var(--t-fast);
+      animation: fabPulse 2.4s ease-out infinite;
+    }
+    .fab-calendar:hover {
+      background: var(--c-brand-deep);
+      transform: translateY(-3px);
+      animation-play-state: paused;
+      box-shadow: 0 22px 50px rgba(214,59,59,0.55);
+    }
+    .fab-calendar__icon { font-size: 18px; }
+    .fab-calendar__label { font-family: var(--font-body); letter-spacing: .01em; }
+    @keyframes fabPulse {
+      0%, 100% { box-shadow: 0 18px 40px rgba(214,59,59,0.4), 0 0 0 0 rgba(214,59,59,0.5); }
+      50%      { box-shadow: 0 18px 40px rgba(214,59,59,0.4), 0 0 0 14px rgba(214,59,59,0); }
+    }
+    @media (max-width: 480px) {
+      .fab-calendar {
+        right: 16px; bottom: 16px;
+        padding: 12px 18px 12px 14px;
+        font-size: 13px;
+      }
+    }
+
+    /* ── 지도 섹션 (인라인 Leaflet) ── */
+    .map-section {
+      padding: 100px 0 60px;
+      background: linear-gradient(180deg, #0b0f1a 0%, #04060f 100%);
+      color: #fff;
+    }
+    .map-section .section-eyebrow { color: var(--c-gold); }
+    .map-section h2 { color: #fff; }
+    .map-section .section-lead { color: rgba(255,255,255,0.7); }
+
+    .map-section__actions {
+      display: flex; gap: 10px; flex-wrap: wrap;
+      margin-bottom: 36px;
+    }
+
+    /* dj-map-embed - 중구지도 CSS를 스코프 처리해 임베드 */
+    .dj-map-embed {
+      width: min(var(--max-w), 100% - 48px);
+      margin-inline: auto;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      height: 640px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(11,15,26,0.7);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    }
+    .dj-map-embed__canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      background: #04060f;
+    }
+    .dj-map-embed__canvas {
+      position: absolute; inset: 0;
+      background: #04060f;
+    }
+    .dj-map-embed .leaflet-container {
+      background: #04060f !important;
+      font-family: var(--font-body) !important;
+      outline: 0;
+    }
+    .dj-map-embed .leaflet-control-attribution {
+      background: rgba(11,15,26,0.7) !important;
+      color: rgba(255,255,255,0.5) !important;
+      font-size: 10px !important;
+      padding: 4px 8px !important;
+    }
+    .dj-map-embed .leaflet-control-attribution a { color: var(--c-gold) !important; }
+    .dj-map-embed .leaflet-control-zoom a {
+      background: rgba(11,15,26,0.85) !important;
+      color: #fff !important;
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      font-size: 18px !important;
+      transition: background-color var(--t-fast);
+    }
+    .dj-map-embed .leaflet-control-zoom a:hover {
+      background: var(--c-brand) !important; border-color: var(--c-brand) !important;
+    }
+    .dj-map-embed .leaflet-bar { box-shadow: 0 30px 80px rgba(0,0,0,0.5) !important; border: 0 !important; }
+
+    .dj-map-embed__legend {
+      position: absolute; left: 14px; bottom: 14px;
+      z-index: 500;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 10px 16px;
+      background: rgba(11,15,26,0.78);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.7);
+      backdrop-filter: blur(10px);
+    }
+    .dj-map-embed__legend .dot {
+      display: inline-block;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+    .dj-map-embed__legend .dot--yes { background: var(--c-gold); }
+    .dj-map-embed__legend .dot--no  { background: rgba(255,255,255,0.5); }
+    .dj-map-embed__legend .hint {
+      padding-left: 10px; margin-left: 4px;
+      border-left: 1px solid rgba(255,255,255,0.1);
+      color: rgba(255,255,255,0.5);
+    }
+    .dj-map-embed__fallback {
+      position: absolute; inset: 0;
+      display: none;
+      align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+      color: rgba(255,255,255,0.75); font-size: 14px;
+      background: rgba(11,15,26,0.85);
+    }
+    .dj-map-embed.is-failed .dj-map-embed__fallback { display: flex; }
+    .dj-map-embed.is-failed .dj-map-embed__legend { display: none; }
+
+    .dj-map-embed .dong-marker {
+      position: relative;
+      width: 26px !important; height: 26px !important;
+      display: grid; place-items: center;
+    }
+    .dj-map-embed .dong-marker__dot {
+      position: relative; z-index: 2;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--c-gold);
+      border: 2px solid #fff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+      transition: transform 200ms ease, background-color 200ms ease;
+    }
+    .dj-map-embed .dong-marker__pulse {
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--c-gold);
+      opacity: .6;
+      z-index: 1;
+      animation: markerPulse 2.4s ease-out infinite;
+    }
+    @keyframes markerPulse {
+      0%   { transform: translate(-50%, -50%) scale(0.6); opacity: 0.7; }
+      100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+    }
+    .dj-map-embed .dong-marker__label {
+      position: absolute; left: 18px; top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      background: rgba(11,15,26,0.88);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.1);
+      pointer-events: none;
+    }
+    .dj-map-embed .dong-marker--quiet .dong-marker__dot {
+      background: rgba(255,255,255,0.55);
+      border-color: rgba(255,255,255,0.7);
+    }
+    .dj-map-embed .dong-marker--quiet .dong-marker__pulse { display: none; }
+    .dj-map-embed .dong-marker.is-active .dong-marker__dot {
+      background: var(--c-warm);
+      transform: scale(1.4);
+      box-shadow: 0 0 0 6px rgba(255,122,89,0.25), 0 6px 16px rgba(0,0,0,0.6);
+    }
+
+    .dj-map-embed__panel {
+      background: rgba(11, 15, 26, 0.85);
+      border-left: 1px solid rgba(255,255,255,0.08);
+      overflow: hidden;
+      display: flex;
+    }
+    .dj-map-embed__panel-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px 32px;
+    }
+    .dj-map-embed__panel-head {
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .dj-map-embed__panel-head .eyebrow {
+      font-family: var(--font-body);
+      font-size: 10px; letter-spacing: .3em;
+      color: var(--c-gold);
+      margin: 0;
+    }
+    .dj-map-embed__panel-head h2 {
+      font-size: 18px; margin: 6px 0 0;
+      color: #fff;
+    }
+    .dj-map-embed__panel-stats {
+      display: flex; align-items: center; gap: 12px;
+      margin-top: 12px;
+      font-size: 12px; color: rgba(255,255,255,0.5);
+    }
+    .dj-map-embed__panel-stats strong {
+      font-family: var(--font-title);
+      font-size: 20px; color: var(--c-gold);
+      margin-right: 4px;
+    }
+    .dj-map-embed__panel-stats .bar {
+      width: 1px; height: 14px;
+      background: rgba(255,255,255,0.1);
+    }
+    .dj-map-embed__panel-hint {
+      text-align: center;
+      padding: 28px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px dashed rgba(255,255,255,0.1);
+      border-radius: 14px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 20px;
+    }
+    .dj-map-embed__panel-hint .hint-icon { font-size: 32px; margin-bottom: 8px; }
+    .dj-map-embed__panel-hint p { margin: 0; font-size: 13px; line-height: 1.6; }
+    .dj-map-embed__panel-content { margin-bottom: 24px; }
+
+    .dj-map-embed .dong-card {
+      animation: cardIn 320ms cubic-bezier(.2,.7,.2,1);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .dj-map-embed .dong-card__name {
+      font-size: 24px;
+      margin: 0 0 6px;
+      background: linear-gradient(180deg, #fff 30%, var(--c-gold) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .dj-map-embed .dong-card__tag {
+      display: inline-block;
+      font-size: 11px; letter-spacing: .2em;
+      padding: 4px 10px; border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .dj-map-embed .dong-card__tag.is-yes {
+      background: rgba(255,215,110,0.15); color: var(--c-gold);
+      border: 1px solid rgba(255,215,110,0.4);
+    }
+    .dj-map-embed .dong-card__tag.is-no {
+      background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .dj-map-embed .dong-card__fest {
+      padding: 16px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .dj-map-embed .dong-card__fest h4 {
+      font-family: var(--font-title);
+      font-size: 15px; margin: 0 0 10px;
+      color: #fff;
+    }
+    .dj-map-embed .dong-card__fest .row {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; color: rgba(255,255,255,0.7);
+      padding: 4px 0;
+    }
+    .dj-map-embed .dong-card__fest .row i {
+      width: 20px; text-align: center; opacity: .8;
+      font-style: normal;
+    }
+    .dj-map-embed .dong-card__empty {
+      padding: 22px;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      text-align: center;
+      color: rgba(255,255,255,0.5);
+      font-size: 13px;
+    }
+
+    .dj-map-embed .dong-list h3 {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin: 0 0 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .dj-map-embed .dong-list ul {
+      list-style: none; padding: 0; margin: 0;
+      display: grid; gap: 6px;
+    }
+    .dj-map-embed .dong-list li {
+      padding: 10px 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      font-size: 13px;
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer;
+      transition: background-color var(--t-fast), transform var(--t-fast), border-color var(--t-fast);
+    }
+    .dj-map-embed .dong-list li:hover {
+      background: rgba(255,255,255,0.07);
+      border-color: rgba(255,215,110,0.3);
+      transform: translateX(4px);
+    }
+    .dj-map-embed .dong-list li.is-active {
+      background: rgba(255,122,89,0.12);
+      border-color: var(--c-warm);
+    }
+    .dj-map-embed .dong-list .ld-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--c-gold);
+      flex: none;
+    }
+    .dj-map-embed .dong-list .ld-name { color: #fff; }
+    .dj-map-embed .dong-list .ld-date {
+      color: rgba(255,255,255,0.5);
+      font-size: 11px; margin-left: auto;
+    }
+
+    @media (max-width: 900px) {
+      .dj-map-embed {
+        grid-template-columns: 1fr;
+        grid-template-rows: 60vh auto;
+        height: auto;
+      }
+      .dj-map-embed__panel { border-left: 0; border-top: 1px solid rgba(255,255,255,0.08); }
+    }
+
+    /* ── Footer ── */
+    .dt-footer {
+      background: #1a1c28;
+      color: #c8cad6;
+      padding: 64px 0 32px;
+    }
+    .dt-footer__inner {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+    .dt-footer__brand strong {
+      font-family: var(--font-title);
+      font-size: 20px; color: #fff;
+      display: block; margin-bottom: 8px;
+    }
+    .dt-footer__brand p { font-size: 13px; margin: 0 0 18px; max-width: 360px; }
+    .dt-footer__addr p { margin: 0; font-size: 13px; line-height: 1.7; }
+    .dt-footer__addr strong { color: #fff; }
+
+    .dt-footer__links {
+      list-style: none; padding: 0; margin: 0;
+      display: grid; gap: 8px;
+    }
+    .dt-footer__links a {
+      font-size: 13px; color: #c8cad6;
+      transition: color var(--t-fast);
+    }
+    .dt-footer__links a:hover { color: #fff; }
+    .dt-footer__copy {
+      margin-top: 40px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px; color: #8a8d9c;
+      text-align: center;
+    }
+    @media (max-width: 760px) {
+      .dt-footer__inner { grid-template-columns: 1fr; }
+    }
+
+    /* ── 캘린더 모달 ── */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(8, 10, 18, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      opacity: 0; pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    .modal-backdrop.is-open { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      position: fixed; left: 50%; top: 50%;
+      transform: translate(-50%, calc(-50% + 16px));
+      width: min(900px, 100% - 32px);
+      max-height: calc(100vh - 64px);
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 40px 90px rgba(0,0,0,0.3);
+      overflow: hidden;
+      z-index: 110;
+      opacity: 0; pointer-events: none;
+      transition: opacity 220ms ease, transform 280ms cubic-bezier(.2,.7,.2,1);
+      display: flex; flex-direction: column;
+    }
+    .modal.is-open {
+      opacity: 1; pointer-events: auto;
+      transform: translate(-50%, -50%);
+    }
+    .modal__head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--c-line);
+      gap: 16px;
+    }
+    .modal__title {
+      font-size: 22px; margin: 0;
+    }
+    .modal__title small {
+      font-family: var(--font-body); font-weight: 400;
+      display: block;
+      font-size: 12px;
+      color: var(--c-ink-2);
+      letter-spacing: .2em;
+      margin-bottom: 4px;
+    }
+    .modal__close {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--c-paper);
+      display: grid; place-items: center;
+      font-size: 18px;
+      transition: background-color var(--t-fast);
+    }
+    .modal__close:hover { background: var(--c-line); }
+    .modal__body {
+      padding: 24px 26px 28px;
+      overflow-y: auto;
+    }
+
+    /* ── 캘린더 ── */
+    .calendar { display: grid; gap: 16px; }
+    .calendar__head {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .calendar__label {
+      font-size: 22px; margin: 0;
+      display: flex; align-items: baseline; gap: 8px;
+    }
+    .calendar__label .cal-year { color: var(--c-brand); }
+    .calendar__label .cal-month { color: var(--c-ink); }
+    .calendar__nav {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .calendar__nav-btn {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: var(--c-paper);
+      display: grid; place-items: center;
+      font-size: 14px;
+      transition: background-color var(--t-fast);
+    }
+    .calendar__nav-btn:hover { background: var(--c-line); }
+
+    .calendar__weekdays {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+      font-size: 12px; color: var(--c-ink-2); text-align: center;
+      padding: 4px 0;
+    }
+    .calendar__weekdays span:nth-child(1) { color: var(--c-brand); }
+    .calendar__weekdays span:nth-child(7) { color: #2c66c4; }
+
+    .calendar__grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px;
+    }
+    .calendar__cell {
+      position: relative;
+      min-height: 78px;
+      padding: 8px 8px 6px;
+      border: 1px solid var(--c-line);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+      transition: background-color var(--t-fast), border-color var(--t-fast);
+    }
+    .calendar__cell.is-empty {
+      background: transparent; border-color: transparent;
+    }
+    .calendar__cell.is-sun .day { color: var(--c-brand); }
+    .calendar__cell.is-sat .day { color: #2c66c4; }
+    .calendar__cell.is-today {
+      background: linear-gradient(180deg, #fff 0%, #fff5e6 100%);
+      border-color: var(--c-accent);
+    }
+    .calendar__cell .day {
+      font-family: var(--font-title);
+      font-size: 14px; color: var(--c-ink);
+    }
+    .calendar__cell .today-dot {
+      position: absolute; right: 8px; top: 8px;
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--c-brand);
+    }
+    .calendar__cell .ev {
+      display: block;
+      font-size: 11px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--c, #ffb347) 18%, transparent);
+      color: var(--c, #ffb347);
+      border: 1px solid color-mix(in srgb, var(--c, #ffb347) 35%, transparent);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .calendar__cell[data-has-event="1"] { cursor: pointer; }
+    .calendar__cell[data-has-event="1"]:hover {
+      background: var(--c-paper);
+      border-color: var(--c-accent);
+    }
+
+    .calendar__detail {
+      margin-top: 18px;
+      padding: 18px;
+      background: var(--c-paper);
+      border-radius: 14px;
+      border: 1px solid var(--c-line);
+      min-height: 80px;
+      font-size: 13px;
+      color: var(--c-ink-2);
+    }
+    .calendar__detail--empty { text-align: center; }
+    .calendar__detail h3 {
+      font-family: var(--font-title);
+      font-size: 18px; color: var(--c-ink);
+      margin: 0 0 6px;
+    }
+    .calendar__detail-list {
+      display: grid; gap: 10px;
+    }
+    .calendar__detail-item {
+      background: #fff;
+      border: 1px solid var(--c-line);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .calendar__detail-item strong {
+      font-family: var(--font-title);
+      display: block;
+      font-size: 14px;
+      color: var(--c-ink);
+      margin-bottom: 4px;
+    }
+    .calendar__detail-item small {
+      color: var(--c-ink-2); font-size: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .modal__head { padding: 18px 18px; }
+      .modal__body { padding: 18px 18px 22px; }
+      .calendar__cell { min-height: 56px; padding: 6px; }
+      .calendar__cell .ev { font-size: 10px; padding: 2px 4px; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">본문 바로가기</a>
+
+  <!-- Header (WEVEN 스타일) -->
+  <header class="dt-header" aria-label="대전탐방 헤더">
+    <div class="container dt-header__inner">
+      <a href="#" class="dt-header__logo" aria-label="대전탐방 홈">
+        <i aria-hidden="true">탐</i>
+        <span>대전탐방</span>
+      </a>
+      <nav class="dt-nav" aria-label="주요 메뉴">
+        <div class="dt-nav__item">
+          <a class="dt-nav__top" href="#wm-hero">대전 관광</a>
+        </div>
+        <div class="dt-nav__item">
+          <a class="dt-nav__top" href="#wm-popular">대전 잇슈</a>
+          <ul class="dt-nav__sub" role="menu">
+            <li><a href="#wm-popular" role="menuitem">지금의 대전</a></li>
+            <li><a href="#wm-cards" role="menuitem">전시/공연/축제/행사</a></li>
+          </ul>
+        </div>
+        <div class="dt-nav__item">
+          <a class="dt-nav__top" href="#wm-popular">날씨 정보</a>
+          <ul class="dt-nav__sub" role="menu">
+            <li><a href="#wm-popular" role="menuitem">3일 예보</a></li>
+          </ul>
+        </div>
+        <div class="dt-nav__item">
+          <a class="dt-nav__top" href="#wm-cards">추천</a>
+          <ul class="dt-nav__sub" role="menu">
+            <li><a href="#wm-cards" role="menuitem">추천 코스</a></li>
+            <li><a href="#wm-cards" role="menuitem">인기 장소</a></li>
+          </ul>
+        </div>
+        <div class="dt-nav__item">
+          <a class="dt-nav__top" href="#wm-cta">여행 정보</a>
+          <ul class="dt-nav__sub" role="menu">
+            <li><a href="#wm-cta" role="menuitem">트래블 라운지</a></li>
+            <li><a href="#wm-cta" role="menuitem">대전 굿즈샵</a></li>
+            <li><a href="#wm-cta" role="menuitem">투어 프로그램</a></li>
+            <li><a href="#wm-cta" role="menuitem">가이드북</a></li>
+            <li><a href="#wm-cta" role="menuitem">교통</a></li>
+            <li><a href="#wm-cta" role="menuitem">숙박</a></li>
+          </ul>
+        </div>
+      </nav>
+      <div class="dt-header__actions">
+        <a href="#" class="dt-header__auth">로그인</a>
+        <a href="#" class="dt-header__auth">회원가입</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 1) 숲 패럴랙스 히어로 -->
+    <section class="hero" id="hero" aria-label="대전탐방 인트로">
+      <div class="hero__sticky">
+        <div class="forest" id="forest" aria-hidden="true">
+          <div class="forest__layer" id="bg"><img src="../assets/img/forest-bg.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="mbt"><img src="../assets/img/forest-mbt.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="lp"><img src="../assets/img/forest-lp.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="rbt"><img src="../assets/img/forest-rbt.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="lt"><img src="../assets/img/forest-lt.png" alt="" /></div>
+          <div class="forest__layer forest__layer--tree" id="rt"><img src="../assets/img/forest-rt.png" alt="" /></div>
+        </div>
+        <div class="hero__veil" aria-hidden="true"></div>
+        <div class="hero__content">
+          <p class="hero__eyebrow">DAEJEON · EXPLORE THE FOREST</p>
+          <h1 class="hero__title">
+            <span>숲에서</span> <span>대전을</span> <span>다시</span> <span>걷다</span>
+          </h1>
+          <p class="hero__desc">
+            스크롤하면 숲이 양옆으로 펼쳐지며 대전 관광의 실시간 정보와 동네 축제, 인기 명소가 모습을 드러냅니다.
+          </p>
+          <div class="hero__shortcuts">
+            <a href="#wm-hero" class="hero__chip hero__chip--primary">
+              <span aria-hidden="true">↓</span> 대전탐방 메인으로
+            </a>
+            <button type="button" class="hero__chip" data-open-calendar>
+              <span aria-hidden="true">📅</span> 축제 캘린더 보기
+            </button>
+          </div>
+        </div>
+        <div class="hero__scroll-hint" aria-hidden="true">
+          <span>SCROLL TO ENTER</span>
+          <i></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════
+         원본 wv1760319186530892.zaemit.com 메인 페이지 수동 복제
+         ════════════════════════════════════════════════════ -->
+
+    <!-- WEVEN 히어로 swiper (2 slides) -->
+    <section class="wm-hero" id="wm-hero" aria-label="대전탐방 메인 비주얼">
+      <div class="wm-hero__track">
+        <div class="wm-hero__slide is-active" data-index="0"
+             style="background-image: url('https://image.zaemit.com/weven_data/aiaxpts7xzai/file_manager/2213301_660404_2520.jpg?type=w&w=1920&quality=80');">
+          <div class="wm-hero__veil" aria-hidden="true"></div>
+          <div class="container wm-hero__caption">
+            <h1>
+              <a href="#wm-cards">당신의 </a>발걸음이 머무는 곳, 대전
+            </h1>
+            <p>
+              당신의 발걸음이 닿는 곳마다 반가움이 있는 도시, 대전.<br />
+              일상 속 쉼표 같은 여행이 기다리고 있습니다.
+            </p>
+            <a href="#wm-cards" class="wm-btn">자세히보기</a>
+          </div>
+        </div>
+        <div class="wm-hero__slide" data-index="1"
+             style="background-image: url('https://image.zaemit.com/weven_data/aiaxpts7xzai/file_manager/main-visual-2.png?type=w&w=1920&quality=80');">
+          <div class="wm-hero__veil" aria-hidden="true"></div>
+          <div class="container wm-hero__caption">
+            <h1>과학의 도시, 대전</h1>
+            <p>
+              대한민국 혁신의 심장, 대전!<br />
+              연구와 미래가 숨 쉬는 공간에서 자연의 아름다움과 도심의 활력을 함께 경험해보세요.
+            </p>
+            <a href="#wm-cards" class="wm-btn">자세히보기</a>
+          </div>
+        </div>
+      </div>
+      <div class="wm-hero__nav" aria-hidden="true">
+        <button type="button" class="wm-hero__arrow" data-dir="-1" aria-label="이전 슬라이드">‹</button>
+        <div class="wm-hero__dots">
+          <button type="button" class="is-active" data-go="0" aria-label="1번 슬라이드"></button>
+          <button type="button" data-go="1" aria-label="2번 슬라이드"></button>
+        </div>
+        <button type="button" class="wm-hero__arrow" data-dir="1" aria-label="다음 슬라이드">›</button>
+      </div>
+    </section>
+
+    <!-- 실시간 인기 지도 인트로 (원본 텍스트 섹션) -->
+    <section class="wm-popular" id="wm-popular" aria-labelledby="wmPopularTitle">
+      <div class="container">
+        <p class="wm-eyebrow" data-reveal>대전 여행, 실시간 인기 지도</p>
+        <h2 id="wmPopularTitle" data-reveal data-reveal-delay="0.1">대전 관광, 트렌드 정보 추천</h2>
+        <div class="wm-popular__grid">
+          <div class="wm-popular__lead" data-reveal data-reveal-delay="0.15">
+            <h3>대전 여행 정보, 지금 바로 확인</h3>
+            <p>
+              대전은 역사와 문화가 살아 숨 쉬는 곳으로, 실시간 트렌드를 반영한
+              인기 장소를 방문하면 특별한 경험을 얻을 수 있습니다.
+            </p>
+          </div>
+          <div class="wm-popular__visual" data-reveal data-reveal-delay="0.2">
+            <a href="#our-map" class="wm-popular__thumb"
+               style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/식장산 야경 2.png?type=w&w=1280&quality=80');">
+              <span class="wm-popular__thumb-label">실시간 인기 지도 보기 →</span>
+            </a>
+            <div class="wm-popular__thumbs">
+              <a class="wm-popular__mini" href="#our-map"
+                 style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/엑스포 다리 2.jpg?type=w&w=960&quality=80');"
+                 aria-label="엑스포 다리"></a>
+              <a class="wm-popular__mini" href="#our-map"
+                 style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/한밭수목원 4.jpg?type=w&w=960&quality=80');"
+                 aria-label="한밭수목원"></a>
+              <a class="wm-popular__mini" href="#our-map"
+                 style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/대전 한빛탑.jpg?type=w&w=768&quality=80');"
+                 aria-label="대전 한빛탑"></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 추천 3카드 (원본 "대전 여행, 최고의 추천") -->
+    <section class="wm-cards" id="wm-cards" aria-labelledby="wmCardsTitle">
+      <div class="container">
+        <p class="wm-eyebrow" data-reveal>대전 여행, 최고의 추천</p>
+        <h2 id="wmCardsTitle" data-reveal data-reveal-delay="0.1">대전 관광, 실시간 정보 제공</h2>
+        <p class="wm-cards__lead" data-reveal data-reveal-delay="0.15">
+          대전 방문 시, 인기 명소를 지도에서 확인하고, 여행 정보를 실시간으로 얻어
+          즐거운 시간을 보내세요.
+        </p>
+        <div class="wm-cards__grid">
+          <article class="wm-card" data-reveal data-reveal-delay="0.1">
+            <div class="wm-card__thumb"
+                 style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/꿈돌이 3.jpg?type=w&w=768&quality=80');"></div>
+            <div class="wm-card__body">
+              <span class="wm-card__num">1</span>
+              <h3>대전 행사, 풍성한 경험</h3>
+              <p class="wm-card__sub">대전 축제, 즐거운 추억</p>
+              <p class="wm-card__desc">
+                대전의 날씨 정보는 여행 계획에 필수적이며, 행사 일정과 연계하여
+                최적의 여행을 계획할 수 있습니다.
+              </p>
+            </div>
+          </article>
+          <article class="wm-card" data-reveal data-reveal-delay="0.2">
+            <div class="wm-card__thumb"
+                 style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/엑스포 다리 2.jpg?type=w&w=960&quality=80');"></div>
+            <div class="wm-card__body">
+              <span class="wm-card__num">2</span>
+              <h3>대전투어, 특별한 경험을 선물하세요</h3>
+              <p class="wm-card__sub">지금 바로 최신 정보 확인하세요</p>
+              <p class="wm-card__desc">
+                대전투어는 고객님의 꿈을 현실로 만들어 드립니다.
+              </p>
+            </div>
+          </article>
+          <article class="wm-card" data-reveal data-reveal-delay="0.3">
+            <div class="wm-card__thumb"
+                 style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/한밭수목원 4.jpg?type=w&w=960&quality=80');"></div>
+            <div class="wm-card__body">
+              <span class="wm-card__num">3</span>
+              <h3>대전 여행의 시작</h3>
+              <p class="wm-card__sub">기술 기반 여행 정보</p>
+              <p class="wm-card__desc">
+                과거에는 제한적인 정보만 제공되었지만, 현재는 실시간 인기 장소와
+                편리한 티켓 예매 링크를 통해 더욱 풍부한 대전 여행 경험을 선사합니다.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA 섹션 (원본 "특별한 경험을 지금 바로 계획하세요") -->
+    <section class="wm-cta" id="wm-cta"
+             style="background-image: url('https://cdn.zaemit.com/weven_data/aiaxpts7xzai/file_manager/1754384967_eafec2593f68ac0b_10_이재웅 패밀리테마파크야경1 입선.jpg?type=w&w=1920&quality=80');"
+             aria-labelledby="wmCtaTitle">
+      <div class="wm-cta__veil" aria-hidden="true"></div>
+      <div class="container wm-cta__inner">
+        <h2 id="wmCtaTitle" data-reveal>대전 여행, 특별한 경험을 지금 바로 계획하세요</h2>
+        <p data-reveal data-reveal-delay="0.1">
+          대전의 인기 장소를 방문하여 잊지 못할 추억을 만드세요.
+        </p>
+        <a href="#our-map" class="wm-btn wm-btn--outline" data-reveal data-reveal-delay="0.2">
+          자세히보기
+        </a>
+      </div>
+    </section>
+
+    <!-- ════════════════════════════════════════════════════
+         우리가 추가한 인터랙티브 섹션 (원본에는 없음)
+         ════════════════════════════════════════════════════ -->
+
+    <!-- 우리 지도 섹션 (인라인 Leaflet) -->
+    <section class="map-section" id="our-map" aria-label="중구 동별 축제 지도">
+      <div class="container">
+        <p class="section-eyebrow" data-reveal>JUNG-GU FESTIVAL MAP</p>
+        <h2 class="section-title" data-reveal data-reveal-delay="0.1">동 마커를 눌러 축제를 만나보세요</h2>
+        <p class="section-lead" data-reveal data-reveal-delay="0.2">
+          2026 대전 중구 온마을축제 일정에 등록된 동을 지도 위에서 한눈에 확인할 수 있습니다.
+        </p>
+      </div>
+      <div class="dj-map-embed" id="djMapEmbed">
+        <div class="dj-map-embed__canvas-wrap">
+          <div id="djMap" class="dj-map-embed__canvas"></div>
+          <div class="dj-map-embed__legend">
+            <span><i class="dot dot--yes"></i> 2026 축제 진행 동</span>
+            <span><i class="dot dot--no"></i> 정보 없음</span>
+            <span class="hint">동 마커를 클릭하세요</span>
+          </div>
+          <div class="dj-map-embed__fallback" role="alert">
+            <p>지도 라이브러리(Leaflet) 또는 타일 서버를 불러오지 못했습니다.<br />네트워크 연결을 확인해 주세요.</p>
+          </div>
+        </div>
+        <aside class="dj-map-embed__panel" aria-label="동별 정보 패널">
+          <div class="dj-map-embed__panel-scroll">
+            <header class="dj-map-embed__panel-head">
+              <p class="eyebrow">DONG · FESTIVAL</p>
+              <h2 class="map-panel-title">동을 선택해 축제를 만나보세요</h2>
+              <div class="dj-map-embed__panel-stats">
+                <span><strong id="djTotalFests">0</strong>개 축제</span>
+                <span class="bar" aria-hidden="true"></span>
+                <span><strong id="djTotalDongs">0</strong>개 동</span>
+              </div>
+            </header>
+            <div class="dj-map-embed__panel-hint" id="djPanelHint">
+              <div class="hint-icon" aria-hidden="true">📍</div>
+              <p>지도의 마커를 클릭하면<br />해당 동의 축제 상세가 표시됩니다.</p>
+            </div>
+            <div id="djPanelContent" class="dj-map-embed__panel-content"></div>
+            <section class="dong-list">
+              <h3>2026 축제가 있는 동</h3>
+              <ul id="djDongList"></ul>
+            </section>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- 캘린더 floating 버튼 -->
+  <button type="button"
+          class="fab-calendar"
+          id="calendarTrigger"
+          aria-haspopup="dialog"
+          aria-controls="calendarModal"
+          data-open-calendar>
+    <span class="fab-calendar__icon" aria-hidden="true">📅</span>
+    <span class="fab-calendar__label">축제 캘린더</span>
+  </button>
+
+  <!-- Footer (원본 푸터 정보) -->
+  <footer class="dt-footer">
+    <div class="container">
+      <div class="dt-footer__inner">
+        <div class="dt-footer__brand">
+          <strong>대전 관광</strong>
+          <p>대전 중구의 숲과 동네 이야기를 한 페이지에서.</p>
+          <div class="dt-footer__addr">
+            <p>
+              <strong>35242)</strong> 대전광역시 서구 둔산로 100<br />
+              042-120 (콜센터 / 평일 09:00 ~ 18:00)<br />
+              1330 (관광안내 전화번호)
+            </p>
+          </div>
+        </div>
+        <ul class="dt-footer__links" aria-label="바로가기">
+          <li><a href="#wm-hero">대전 관광</a></li>
+          <li><a href="#wm-popular">대전 잇슈</a></li>
+          <li><a href="#wm-popular">날씨 정보</a></li>
+          <li><a href="#our-map">중구 지도</a></li>
+          <li><a href="#wm-cta">여행 정보</a></li>
+        </ul>
+        <ul class="dt-footer__links" aria-label="정책">
+          <li><a href="#">개인정보처리방침</a></li>
+          <li><a href="#">이용약관</a></li>
+          <li><button type="button" data-open-calendar style="padding: 0; font-size: 13px; color: #c8cad6;">📅 축제 캘린더</button></li>
+        </ul>
+      </div>
+      <p class="dt-footer__copy">
+        Copyright 2022 © DAEJEON METROPOLITAN CITY. All rights reserved
+      </p>
+    </div>
+  </footer>
+
+  <!-- 캘린더 팝업 모달 -->
+  <div class="modal-backdrop" id="calendarBackdrop" hidden></div>
+  <div class="modal"
+       id="calendarModal"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="calendarModalTitle"
+       hidden>
+    <header class="modal__head">
+      <h2 id="calendarModalTitle" class="modal__title">
+        <small>DAEJEON · FESTIVAL CALENDAR</small>
+        대전 중구 축제 캘린더
+      </h2>
+      <button type="button"
+              class="modal__close"
+              id="calendarClose"
+              aria-label="캘린더 닫기">✕</button>
+    </header>
+    <div class="modal__body">
+      <div class="calendar">
+        <div class="calendar__head">
+          <h3 class="calendar__label" id="calLabel" aria-live="polite"></h3>
+          <div class="calendar__nav">
+            <button type="button" class="calendar__nav-btn" id="calPrev" aria-label="이전 달">‹</button>
+            <button type="button" class="calendar__nav-btn" id="calToday" aria-label="오늘로 이동">오늘</button>
+            <button type="button" class="calendar__nav-btn" id="calNext" aria-label="다음 달">›</button>
+          </div>
+        </div>
+        <div class="calendar__weekdays" aria-hidden="true">
+          <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+        </div>
+        <div class="calendar__grid" id="calGrid" role="grid"></div>
+        <div class="calendar__detail calendar__detail--empty" id="calDetail">
+          이벤트가 있는 날짜를 클릭하면 상세 정보를 볼 수 있습니다.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet (지도 라이브러리 CDN) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+          crossorigin=""></script>
+
+  <script>
+    (function () {
+      const $  = (sel, root = document) => root.querySelector(sel);
+      const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      /* ========================================================
+         Reveal observer
+         ======================================================== */
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              const el = e.target;
+              const delay = el.dataset.revealDelay;
+              if (delay) el.style.setProperty("--reveal-delay", delay + "s");
+              el.classList.add("is-on");
+              revealObserver.unobserve(el);
+            }
+          });
+        },
+        { threshold: 0.18 }
+      );
+      $$("[data-reveal]").forEach((el) => revealObserver.observe(el));
+
+      /* ========================================================
+         Hero 숲 패럴랙스 — parallax_forest_fixed (1).html 기반
+         ======================================================== */
+      const heroSection = $("#hero");
+      const layerConfig = {
+        lt:  { fadeStart: 0.00, fadeEnd: 0.30, slideX: -260, slideY:   0 },
+        rt:  { fadeStart: 0.17, fadeEnd: 0.47, slideX:  260, slideY:   0 },
+        lp:  { fadeStart: 0.34, fadeEnd: 0.64, slideX: -180, slideY:  12 },
+        rbt: { fadeStart: 0.51, fadeEnd: 0.81, slideX:  180, slideY:  12 },
+        mbt: { fadeStart: 0.70, fadeEnd: 1.00, slideX:    0, slideY: 110 },
+      };
+      const forestLayers = {};
+      Object.keys(layerConfig).forEach((k) => { forestLayers[k] = document.getElementById(k); });
+      const forestBg = document.getElementById("bg");
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const easeInOut = (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t);
+      let forestProgress = 0, forestTarget = 0;
+
+      function computeForestTarget() {
+        if (!heroSection) return;
+        const rect = heroSection.getBoundingClientRect();
+        const range = heroSection.offsetHeight - window.innerHeight;
+        const scrolled = -rect.top;
+        forestTarget = clamp(scrolled / Math.max(1, range), 0, 1);
+      }
+      window.addEventListener("scroll", computeForestTarget, { passive: true });
+      window.addEventListener("resize", computeForestTarget);
+      computeForestTarget();
+
+      function applyForest(p) {
+        if (forestBg) {
+          const s = 1 + p * 0.32;
+          forestBg.style.transform = `scale(${s})`;
+          forestBg.style.transformOrigin = "50% 60%";
+        }
+        Object.entries(layerConfig).forEach(([k, cfg]) => {
+          const el = forestLayers[k];
+          if (!el) return;
+          const fp = clamp((p - cfg.fadeStart) / (cfg.fadeEnd - cfg.fadeStart), 0, 1);
+          const e = easeInOut(fp);
+          const op = 1 - e;
+          el.style.opacity = op;
+          el.style.transform = `translate(${cfg.slideX * e}px, ${cfg.slideY * e}px)`;
+          el.style.visibility = op < 0.02 ? "hidden" : "visible";
+        });
+      }
+      function forestTick() {
+        forestProgress += (forestTarget - forestProgress) * 0.08;
+        applyForest(forestProgress);
+        requestAnimationFrame(forestTick);
+      }
+      if (!reducedMotion) requestAnimationFrame(forestTick);
+      else applyForest(0);
+
+      const heroTitle = $(".hero__title");
+      setTimeout(() => heroTitle && heroTitle.classList.add("is-on"), 200);
+
+      /* ========================================================
+         WEVEN 히어로 swiper (2슬라이드 자동 회전)
+         ======================================================== */
+      const wmSlides = $$(".wm-hero__slide");
+      const wmDots   = $$(".wm-hero__dots button");
+      const wmArrows = $$(".wm-hero__arrow");
+      if (wmSlides.length > 1) {
+        let wmIdx = 0;
+        let wmTimer = null;
+        function wmGo(next) {
+          wmIdx = (next + wmSlides.length) % wmSlides.length;
+          wmSlides.forEach((s, i) => s.classList.toggle("is-active", i === wmIdx));
+          wmDots.forEach((d, i) => d.classList.toggle("is-active", i === wmIdx));
+        }
+        function wmStart() {
+          if (reducedMotion) return;
+          wmStop();
+          wmTimer = window.setInterval(() => wmGo(wmIdx + 1), 6500);
+        }
+        function wmStop() { if (wmTimer) { clearInterval(wmTimer); wmTimer = null; } }
+        wmDots.forEach((d) => d.addEventListener("click", () => { wmGo(+d.dataset.go); wmStart(); }));
+        wmArrows.forEach((a) => a.addEventListener("click", () => { wmGo(wmIdx + Number(a.dataset.dir)); wmStart(); }));
+        const wmHeroEl = $(".wm-hero");
+        if (wmHeroEl) {
+          wmHeroEl.addEventListener("mouseenter", wmStop);
+          wmHeroEl.addEventListener("mouseleave", wmStart);
+        }
+        wmStart();
+      }
+
+      /* ========================================================
+         축제 / 캘린더 데이터 — assets/js/main.js 기반
+         ======================================================== */
+      const FESTIVALS = [
+        { id: "hyo-roots", title: "효문화뿌리축제",
+          date: "2026.10.04 ~ 10.06", place: "뿌리공원 일원", host: "대전 중구청",
+          color: "#ff8a5c",
+          desc: "대전 중구의 대표 가족 문화 축제. 효(孝)의 가치를 현대적으로 풀어낸 체험과 공연이 가득한 가을 축제입니다." },
+        { id: "onmaeul", title: "중구 온마을축제",
+          date: "2026.05.18 ~ 05.19", place: "으능정이거리 일원", host: "중구 주민자치회",
+          color: "#5cc6ff",
+          desc: "동네가 무대가 되는 주민 참여형 축제. 각 동의 색깔이 거리 곳곳에서 살아납니다." },
+        { id: "doldari", title: "돌다리 한마음축제",
+          date: "2026.09.27", place: "석교동 돌다리길", host: "석교동 주민자치회",
+          color: "#ffb347",
+          desc: "옛 돌다리의 정취가 살아 있는 동네 축제. 전통과 현대가 어우러진 가을밤의 시간." },
+        { id: "busa", title: "부사골 보운향기 축제",
+          date: "2026.04.20 ~ 04.21", place: "부사동 일원", host: "부사동 행정복지센터",
+          color: "#a78bfa",
+          desc: "부사동 골목길의 정취와 향기를 따라 걷는 도심 정원형 축제." },
+        { id: "munchang", title: "문창동 엿장수놀이 축제",
+          date: "2026.11.08", place: "문창시장 일원", host: "문창동 주민자치회",
+          color: "#ff7a59",
+          desc: "잊혀진 놀이를 다시 꺼내보는 추억 한마당. 어른과 아이가 함께 노는 시간." },
+        { id: "yongdu", title: "용두동 마을축제",
+          date: "2026.07.13", place: "용두동 마을마당", host: "용두동 행정복지센터",
+          color: "#34d399",
+          desc: "용두동의 작은 골목이 큰 무대로. 청년 예술가와 주민이 함께 만드는 축제." },
+      ];
+
+      const CALENDAR_EVENTS = {
+        "2026-04": [{ d: 20, name: "부사골 보운향기", color: "#a78bfa", festivalId: "busa" }],
+        "2026-05": [{ d: 18, name: "온마을축제",      color: "#5cc6ff", festivalId: "onmaeul" }],
+        "2026-06": [
+          { d: 7,  name: "구민 한마당", color: "#ff7a59",
+            detail: { title: "구민 한마당", date: "2026.06.07", place: "중구청 광장", host: "대전 중구청",
+                      desc: "구민 공연, 체험 부스, 생활문화 무대가 함께 열리는 중구형 월간 행사입니다." } },
+          { d: 21, name: "도심 야시장", color: "#ffb347",
+            detail: { title: "도심 야시장", date: "2026.06.21", place: "대흥동 문화거리", host: "중구 상권활성화 협의체",
+                      desc: "원도심의 밤을 밝히는 먹거리, 버스킹, 플리마켓 중심의 야간 행사입니다." } },
+        ],
+        "2026-07": [{ d: 13, name: "용두동 마을축제", color: "#5cc6ff", festivalId: "yongdu" }],
+        "2026-09": [{ d: 27, name: "돌다리 한마음",   color: "#ffb347", festivalId: "doldari" }],
+        "2026-10": [
+          { d: 4,  name: "효문화뿌리",   color: "#ff7a59", festivalId: "hyo-roots" },
+          { d: 18, name: "중구 빛축제", color: "#a78bfa",
+            detail: { title: "중구 빛축제", date: "2026.10.18", place: "중앙로 일원", host: "대전 중구청",
+                      desc: "중앙로와 원도심 골목에 조명, 미디어아트, 야간 산책 코스를 연결한 빛 행사입니다." } },
+        ],
+        "2026-11": [{ d: 8, name: "문창동 엿장수놀이", color: "#ffb347", festivalId: "munchang" }],
+      };
+
+      function resolveEventDetail(ev) {
+        if (ev.festivalId) {
+          const f = FESTIVALS.find((x) => x.id === ev.festivalId);
+          if (f) return f;
+        }
+        if (ev.detail) return ev.detail;
+        return { title: ev.name, date: "일정 확인 필요", place: "대전 중구 일원", host: "대전 중구청",
+                 desc: `${ev.name}의 상세 일정과 장소를 확인할 수 있는 월간 축제입니다.` };
+      }
+
+      /* ========================================================
+         캘린더 팝업 모달
+         ======================================================== */
+      const calBackdrop = $("#calendarBackdrop");
+      const calModal    = $("#calendarModal");
+      const calClose    = $("#calendarClose");
+      const calLabel    = $("#calLabel");
+      const calGrid     = $("#calGrid");
+      const calDetail   = $("#calDetail");
+      const today = new Date();
+      let curY = today.getFullYear(), curM = today.getMonth() + 1;
+      let lastTrigger = null;
+
+      function openCalendar(trigger) {
+        lastTrigger = trigger || null;
+        calBackdrop.hidden = false;
+        calModal.hidden = false;
+        // force reflow to make transition work after hidden→visible
+        // eslint-disable-next-line no-unused-expressions
+        calBackdrop.offsetHeight;
+        calBackdrop.classList.add("is-open");
+        calModal.classList.add("is-open");
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        setTimeout(() => calClose.focus(), 50);
+      }
+      function closeCalendar() {
+        calBackdrop.classList.remove("is-open");
+        calModal.classList.remove("is-open");
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+        setTimeout(() => {
+          calBackdrop.hidden = true;
+          calModal.hidden = true;
+          if (lastTrigger && typeof lastTrigger.focus === "function") lastTrigger.focus();
+        }, 240);
+      }
+      $$("#calendarTrigger, [data-open-calendar]").forEach((btn) => {
+        btn.addEventListener("click", (e) => openCalendar(e.currentTarget));
+      });
+      calClose.addEventListener("click", closeCalendar);
+      calBackdrop.addEventListener("click", closeCalendar);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && calModal.classList.contains("is-open")) closeCalendar();
+      });
+
+      function renderCalendar(y, m) {
+        calLabel.innerHTML =
+          `<span class="cal-year">${y}</span><span class="cal-month">${String(m).padStart(2, "0")}월</span>`;
+        calGrid.innerHTML = "";
+        const first = new Date(y, m - 1, 1);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const startDay = first.getDay();
+        const key = `${y}-${String(m).padStart(2, "0")}`;
+        const events = CALENDAR_EVENTS[key] || [];
+
+        for (let i = 0; i < startDay; i++) {
+          const empty = document.createElement("div");
+          empty.className = "calendar__cell is-empty";
+          empty.setAttribute("aria-hidden", "true");
+          calGrid.appendChild(empty);
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const cell = document.createElement("div");
+          const date = new Date(y, m - 1, d);
+          const dow = date.getDay();
+          const isToday =
+            y === today.getFullYear() &&
+            m === today.getMonth() + 1 &&
+            d === today.getDate();
+
+          cell.className = "calendar__cell";
+          cell.setAttribute("role", "gridcell");
+          if (dow === 0) cell.classList.add("is-sun");
+          if (dow === 6) cell.classList.add("is-sat");
+          if (isToday) cell.classList.add("is-today");
+
+          const dayEvents = events.filter((e) => e.d === d);
+          const evHTML = dayEvents
+            .map((ev) => `<span class="ev" style="--c:${ev.color}" title="${ev.name}">${ev.name}</span>`)
+            .join("");
+
+          cell.innerHTML = `
+            <span class="day">${d}</span>
+            ${isToday ? '<span class="today-dot" aria-hidden="true"></span>' : ""}
+            ${evHTML}
+          `;
+          if (dayEvents.length) {
+            cell.dataset.hasEvent = "1";
+            cell.tabIndex = 0;
+            cell.setAttribute("aria-label",
+              `${m}월 ${d}일 · ${dayEvents.map((e) => e.name).join(", ")}`);
+            const handler = () => renderDetail(date, dayEvents);
+            cell.addEventListener("click", handler);
+            cell.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handler(); }
+            });
+          } else {
+            cell.setAttribute("aria-label", `${m}월 ${d}일`);
+          }
+          calGrid.appendChild(cell);
+        }
+        renderDetailEmpty();
+      }
+
+      function renderDetailEmpty() {
+        calDetail.className = "calendar__detail calendar__detail--empty";
+        calDetail.innerHTML = "이벤트가 있는 날짜를 클릭하면 상세 정보를 볼 수 있습니다.";
+      }
+      function renderDetail(date, dayEvents) {
+        calDetail.className = "calendar__detail";
+        const dateLabel = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
+        const items = dayEvents.map((ev) => {
+          const d = resolveEventDetail(ev);
+          return `
+            <div class="calendar__detail-item" style="border-left: 4px solid ${ev.color || "#ffb347"};">
+              <strong>${d.title}</strong>
+              <small>📅 ${d.date || dateLabel}　📍 ${d.place || "대전 중구"}　🏛 ${d.host || "대전 중구청"}</small>
+              <p style="margin: 8px 0 0; font-size: 13px; color: var(--c-ink-2);">${d.desc || ""}</p>
+            </div>`;
+        }).join("");
+        calDetail.innerHTML = `
+          <h3>${dateLabel} 일정</h3>
+          <div class="calendar__detail-list">${items}</div>`;
+      }
+
+      $("#calPrev").addEventListener("click", () => {
+        curM--; if (curM < 1) { curM = 12; curY--; }
+        renderCalendar(curY, curM);
+      });
+      $("#calNext").addEventListener("click", () => {
+        curM++; if (curM > 12) { curM = 1; curY++; }
+        renderCalendar(curY, curM);
+      });
+      $("#calToday").addEventListener("click", () => {
+        curY = today.getFullYear(); curM = today.getMonth() + 1;
+        renderCalendar(curY, curM);
+      });
+      renderCalendar(curY, curM);
+
+      /* ========================================================
+         중구 동별 축제 지도 (Leaflet, .dj-map-embed 스코프)
+         중구 지도/script.js 기반
+         ======================================================== */
+      const mapEmbed = document.getElementById("djMapEmbed");
+      if (typeof L === "undefined") {
+        console.warn("Leaflet 로딩 실패 — 지도는 fallback 표시로 대체됩니다.");
+        if (mapEmbed) mapEmbed.classList.add("is-failed");
+        return;
+      }
+
+      const DONGS = [
+        { name: "중촌동",     latlng: [36.339, 127.420] },
+        { name: "은행선화동", latlng: [36.331, 127.421] },
+        { name: "용두동",     latlng: [36.327, 127.413], fest: {
+            name: "제9회 용두동 마을축제 동네방네 하하하",
+            date: "2026.11.08 (토) 10:30 ~ 16:30",
+            place: "서대전초등학교 운동장" } },
+        { name: "목동",       latlng: [36.330, 127.408], fest: {
+            name: "제5회 목동 어울림 한마당 축제",
+            date: "2026.11.01 (토) 09:00 ~ 15:00",
+            place: "중촌문화공원" } },
+        { name: "대흥동",     latlng: [36.327, 127.428] },
+        { name: "오류동",     latlng: [36.328, 127.402] },
+        { name: "태평1동",    latlng: [36.324, 127.391] },
+        { name: "태평2동",    latlng: [36.320, 127.397] },
+        { name: "유천1동",    latlng: [36.314, 127.392] },
+        { name: "유천2동",    latlng: [36.317, 127.398] },
+        { name: "산성동",     latlng: [36.310, 127.402], fest: {
+            name: "제2회 산성주민과 함께하는 김장 체험축제",
+            date: "2026.11.15 (토) 10:00 ~ 17:00",
+            place: "중구체육복지센터 (실내·주차장)" } },
+        { name: "문화1동",    latlng: [36.311, 127.413] },
+        { name: "문화2동",    latlng: [36.314, 127.408], fest: {
+            name: "문화 Jump Festival",
+            date: "2026.10.25 (토) 09:00 ~ 18:00",
+            place: "대문중학교 대강당" } },
+        { name: "대사동",     latlng: [36.316, 127.420] },
+        { name: "부사동",     latlng: [36.318, 127.426], fest: {
+            name: "제2회 부사골 보운향기 축제",
+            date: "2026.10.25 (토) 12:00 ~ 20:00",
+            place: "한화생명 볼파크 야외공원" } },
+        { name: "문창동",     latlng: [36.314, 127.430], fest: {
+            name: "제2회 문창동 엿장수놀이 축제",
+            date: "2026.11.01 (토) 10:00 ~ 21:00",
+            place: "문창동 천변·하상주차장" } },
+        { name: "석교동",     latlng: [36.312, 127.430], fest: {
+            name: "제11회 돌다리 한마음축제",
+            date: "2026.10.18 (토) 10:00 ~ 16:00",
+            place: "석교초등학교 운동장" } },
+        { name: "옥계동",     latlng: [36.303, 127.434] },
+        { name: "사정동",     latlng: [36.287, 127.405] },
+        { name: "안영동",     latlng: [36.275, 127.395] },
+        { name: "침산동",     latlng: [36.265, 127.395] },
+        { name: "무수동",     latlng: [36.255, 127.408] },
+        { name: "구완동",     latlng: [36.248, 127.420] },
+        { name: "목달동",     latlng: [36.235, 127.420] },
+        { name: "정생동",     latlng: [36.225, 127.405] },
+        { name: "금동",       latlng: [36.205, 127.422] },
+        { name: "어남동",     latlng: [36.190, 127.418] },
+      ];
+
+      const panelHint    = $("#djPanelHint");
+      const panelContent = $("#djPanelContent");
+      const dongListEl   = $("#djDongList");
+      const totalFests   = $("#djTotalFests");
+      const totalDongs   = $("#djTotalDongs");
+
+      const festDongs = DONGS.filter((d) => d.fest);
+      totalFests.textContent = festDongs.length;
+      totalDongs.textContent = DONGS.length;
+
+      let djMap;
+      try {
+        djMap = L.map("djMap", {
+          center: [36.290, 127.413],
+          zoom: 12,
+          zoomControl: true,
+          attributionControl: true,
+          minZoom: 11,
+          maxZoom: 17,
+        });
+
+        const tileLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+          attribution:
+            '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · © <a href="https://carto.com/attributions">CARTO</a>',
+          subdomains: "abcd",
+          maxZoom: 19,
+        });
+        tileLayer.on("tileerror", () => {
+          if (mapEmbed) mapEmbed.classList.add("is-failed");
+        });
+        tileLayer.addTo(djMap);
+
+        const bounds = L.latLngBounds(DONGS.map((d) => d.latlng));
+        djMap.fitBounds(bounds, { padding: [40, 40] });
+      } catch (err) {
+        console.warn("Leaflet 초기화 실패:", err);
+        if (mapEmbed) mapEmbed.classList.add("is-failed");
+        return;
+      }
+
+      const markers = {};
+      function makeIcon(dong) {
+        const hasFest = !!dong.fest;
+        const html = `
+          ${hasFest ? '<div class="dong-marker__pulse"></div>' : ""}
+          <div class="dong-marker__dot"></div>
+          <span class="dong-marker__label">${dong.name}</span>
+        `;
+        return L.divIcon({
+          className: `dong-marker ${hasFest ? "" : "dong-marker--quiet"}`,
+          html,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13],
+        });
+      }
+      DONGS.forEach((d) => {
+        const marker = L.marker(d.latlng, { icon: makeIcon(d), riseOnHover: true }).addTo(djMap);
+        marker.on("click", () => selectDong(d));
+        markers[d.name] = marker;
+      });
+
+      festDongs.forEach((d) => {
+        const li = document.createElement("li");
+        li.dataset.name = d.name;
+        const dateShort = (d.fest.date || "").split(" ")[0];
+        li.innerHTML = `
+          <span class="ld-dot"></span>
+          <span class="ld-name">${d.name}</span>
+          <span class="ld-date">${dateShort}</span>
+        `;
+        li.addEventListener("click", () => selectDong(d, { fly: true }));
+        dongListEl.appendChild(li);
+      });
+
+      function selectDong(d, opts = {}) {
+        Object.entries(markers).forEach(([name, m]) => {
+          const el = m.getElement();
+          if (el) el.classList.toggle("is-active", name === d.name);
+        });
+        document.querySelectorAll("#djDongList li").forEach((li) => {
+          li.classList.toggle("is-active", li.dataset.name === d.name);
+        });
+        panelHint.style.display = "none";
+        panelContent.innerHTML = renderDongCard(d);
+        if (opts.fly) djMap.flyTo(d.latlng, Math.max(djMap.getZoom(), 14), { duration: 0.8 });
+        else djMap.panTo(d.latlng, { animate: true });
+      }
+
+      function renderDongCard(d) {
+        const fest = d.fest;
+        if (fest) {
+          return `
+            <div class="dong-card">
+              <h3 class="dong-card__name">${d.name}</h3>
+              <span class="dong-card__tag is-yes">2026 온마을축제 참여</span>
+              <div class="dong-card__fest">
+                <h4>${fest.name}</h4>
+                <div class="row"><i>📅</i><span>${fest.date}</span></div>
+                <div class="row"><i>📍</i><span>${fest.place}</span></div>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="dong-card">
+            <h3 class="dong-card__name">${d.name}</h3>
+            <span class="dong-card__tag is-no">축제 정보 없음</span>
+            <div class="dong-card__empty">
+              이 동은 2026 온마을축제 일정에<br />등록된 축제가 없습니다.
+            </div>
+          </div>`;
+      }
+
+      djMap.on("click", (e) => {
+        if (e.originalEvent && e.originalEvent.target.closest(".dong-marker")) return;
+        Object.values(markers).forEach((m) => {
+          const el = m.getElement();
+          if (el) el.classList.remove("is-active");
+        });
+        document.querySelectorAll("#djDongList li").forEach((li) => li.classList.remove("is-active"));
+        panelContent.innerHTML = "";
+        panelHint.style.display = "";
+      });
+
+      // 지도 섹션이 보이면 한번 invalidateSize() — 늦게 렌더되는 grid 안에서 안전
+      const mapVisObserver = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            setTimeout(() => djMap.invalidateSize(), 200);
+          }
+        });
+      }, { threshold: 0.1 });
+      mapVisObserver.observe(mapEmbed);
+    })();
+  </script>
+</body>
+</html>

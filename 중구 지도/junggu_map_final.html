@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>대전 중구 동별 축제 지도</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  background: #f0f4f8;
+  min-height: 100vh;
+}
+
+/* ── 헤더 ── */
+.header {
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.header-title { font-size: 17px; font-weight: 700; color: #1a2e5a; }
+.header-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+/* 이미지 로드 버튼 */
+.img-load-area { display: flex; align-items: center; gap: 8px; }
+label.load-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 7px;
+  background: #2563eb; color: white;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; border: none;
+}
+label.load-btn:hover { background: #1d4ed8; }
+input[type="file"] { display: none; }
+.img-status { font-size: 11px; color: #9ca3af; }
+.img-status.loaded { color: #059669; }
+
+/* ── 대표 축제 배너 ── */
+.main-banner {
+  background: linear-gradient(90deg, #1e3a8a 0%, #2563eb 100%);
+  padding: 11px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.main-banner .label { font-size: 10px; color: #93c5fd; font-weight: 600; margin-bottom: 2px; }
+.main-banner .name { font-size: 14px; font-weight: 700; color: white; }
+.main-banner a {
+  display: inline-block;
+  background: rgba(255,255,255,0.18);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+  text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.3);
+  white-space: nowrap;
+}
+.main-banner a:hover { background: rgba(255,255,255,0.28); }
+
+/* ── 메인 레이아웃 ── */
+.layout {
+  display: flex;
+  gap: 0;
+  height: calc(100vh - 110px);
+}
+
+/* ── 지도 영역 ── */
+.map-area {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #eef2f7;
+}
+
+.map-container {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+}
+
+.map-container img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 180px);
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+}
+
+.map-container svg {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  border-radius: 8px;
+}
+
+/* 이미지 없을 때 안내 */
+.no-image {
+  width: 500px;
+  height: 420px;
+  background: white;
+  border-radius: 12px;
+  border: 2px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #9ca3af;
+  font-size: 14px;
+  text-align: center;
+  padding: 24px;
+  cursor: pointer;
+}
+.no-image .icon { font-size: 52px; margin-bottom: 4px; }
+.no-image strong { color: #2563eb; }
+.no-image p { line-height: 1.8; font-size: 13px; }
+
+/* ── 커서 툴팁 ── */
+.cursor-tooltip {
+  position: fixed;
+  background: rgba(15, 23, 42, 0.88);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 9999;
+  white-space: nowrap;
+  display: none;
+  backdrop-filter: blur(4px);
+}
+.cursor-tooltip .tt-dong { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+.cursor-tooltip .tt-festival { font-size: 11px; color: #93c5fd; }
+
+/* ── 사이드 패널 ── */
+.side-panel {
+  width: 280px;
+  flex-shrink: 0;
+  background: white;
+  border-left: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-inner {
+  padding: 20px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.panel-hint {
+  color: #9ca3af;
+  font-size: 13px;
+  text-align: center;
+  padding: 50px 0 30px;
+  line-height: 2;
+}
+.panel-hint .hint-icon { font-size: 32px; margin-bottom: 10px; }
+
+.dong-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a2e5a;
+  margin-bottom: 2px;
+}
+.dong-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.badge-festival { background: #dbeafe; color: #1d4ed8; }
+.badge-none { background: #f1f5f9; color: #94a3b8; }
+
+.divider { height: 1px; background: #f1f5f9; margin-bottom: 14px; }
+
+.festival-card {
+  background: #eff6ff;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+}
+.fc-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e3a8a;
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.fc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: #374151;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+.fc-row:last-child { margin-bottom: 0; }
+.fc-icon { flex-shrink: 0; font-size: 13px; margin-top: 1px; }
+
+.no-festival-msg {
+  color: #9ca3af;
+  font-size: 13px;
+  padding: 16px 0;
+  text-align: center;
+  line-height: 1.8;
+}
+
+/* ── 하단 범례 ── */
+.legend {
+  padding: 12px 16px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 11px;
+  color: #9ca3af;
+  text-align: center;
+  line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<div class="header">
+  <div>
+    <div class="header-title">대전 중구 동별 축제 지도</div>
+    <div class="header-sub">2026 중구 온마을축제</div>
+  </div>
+  <div class="img-load-area">
+    <span class="img-status" id="imgStatus">지도 이미지를 선택해 주세요</span>
+    <label class="load-btn" for="imgInput">🗺️ 지도 이미지 열기</label>
+    <input type="file" id="imgInput" accept="image/*">
+  </div>
+</div>
+
+<!-- 효문화뿌리축제 배너 -->
+<div class="main-banner">
+  <div>
+    <div class="label">대전 중구 대표 축제</div>
+    <div class="name">효문화뿌리축제</div>
+  </div>
+  <a href="https://www.djjunggu.go.kr/tour/sub02_01.do" target="_blank">축제 정보 보기 →</a>
+</div>
+
+<!-- 커서 툴팁 -->
+<div class="cursor-tooltip" id="cursorTooltip">
+  <div class="tt-dong" id="ttDong"></div>
+  <div class="tt-festival" id="ttFestival"></div>
+</div>
+
+<!-- 메인 -->
+<div class="layout">
+  <!-- 지도 -->
+  <div class="map-area" id="mapArea">
+    <label for="imgInput" style="display:contents;">
+      <div class="no-image" id="noImage">
+        <div class="icon">🗾</div>
+        <p>
+          <strong>지도 이미지를 선택하세요</strong><br>
+          위의 "지도 이미지 열기" 버튼을 누르거나<br>
+          여기를 클릭하세요
+        </p>
+      </div>
+    </label>
+  </div>
+
+  <!-- 사이드 패널 -->
+  <div class="side-panel">
+    <div class="panel-inner" id="sidePanel">
+      <div class="panel-hint">
+        <div class="hint-icon">👆</div>
+        지도에서 동을 클릭하거나<br>마우스를 올려보세요
+      </div>
+    </div>
+    <div class="legend">
+      축제 있는 동에 커서를 올리면<br>축제 정보가 표시됩니다
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 축제 데이터 ──
+const FESTIVAL_DATA = {
+  "석교동": { name: "제11회 돌다리 한마음축제", date: "10. 18.(토) 10:00 ~ 16:00", place: "석교초등학교 운동장" },
+  "부사동":  { name: "제2회 부사골 보운향기 축제", date: "10. 25.(토) 12:00 ~ 20:00", place: "한화생명 볼파크 야외공원" },
+  "문화2동": { name: "문화 Jump Festival", date: "10. 25.(토) 09:00 ~ 18:00", place: "대문중학교 대강당" },
+  "목동":    { name: "제5회 목동 어울림 한마당 축제", date: "11. 1.(토) 09:00 ~ 15:00", place: "중촌문화공원" },
+  "문창동":  { name: "제2회 문창동 엿장수놀이 축제", date: "11. 1.(토) 10:00 ~ 21:00", place: "문창동 천변·하상주차장" },
+  "용두동":  { name: "제9회 용두동 마을축제 동네방네 하하하", date: "11. 8.(토) 10:30 ~ 16:30", place: "서대전초등학교 운동장" },
+  "신성동":  { name: "제2회 산성주민과 함께하는 김장 체험축제", date: "11. 15.(토) 10:00 ~ 17:00", place: "중구체육복지센터 (실내, 주차장)" }
+};
+
+// ── 영역 데이터 (사용자가 직접 그린 영역) ──
+const REGIONS = [
+  {"name":"중촌동","points":[{"x":46,"y":12.020552999101142},{"x":46,"y":15.45499671313004},{"x":46.57142857142857,"y":16.485329827338706},{"x":48.42857142857142,"y":15.79844108453293},{"x":50.28571428571429,"y":18.202551684353157},{"x":51.42857142857142,"y":16.313607641637265},{"x":50.42857142857143,"y":15.283274527428595},{"x":51.714285714285715,"y":14.939830156025705},{"x":49.57142857142857,"y":13.050886113309812},{"x":48.857142857142854,"y":10.131608956385248},{"x":45.714285714285715,"y":9.788164584982358}]},
+  {"name":"은행동/선화동","points":[{"x":56.85714285714286,"y":21.980439769784947},{"x":51.857142857142854,"y":14.768107970324259},{"x":50.28571428571429,"y":15.11155234172715},{"x":51.714285714285715,"y":16.14188545593582},{"x":50.28571428571429,"y":18.030829498651713},{"x":51.42857142857142,"y":19.232884798561827},{"x":50.42857142857143,"y":19.576329169964716},{"x":50.42857142857143,"y":22.66732851259072},{"x":51.57142857142857,"y":24.727994741008064},{"x":53.42857142857142,"y":22.66732851259072},{"x":55.00000000000001,"y":21.293551026979166},{"x":55.714285714285715,"y":23.010772883993614}]},
+  {"name":"용두동","points":[{"x":45.714285714285715,"y":15.45499671313004},{"x":46.57142857142857,"y":16.485329827338706},{"x":45.285714285714285,"y":18.202551684353157},{"x":50.142857142857146,"y":22.495606326889277},{"x":51.57142857142857,"y":25.414883483813846},{"x":49.28571428571429,"y":25.071439112410953},{"x":43.42857142857143,"y":17.859107312950268}]},
+  {"name":"목동","points":[{"x":46.714285714285715,"y":16.485329827338706},{"x":45.42857142857143,"y":18.030829498651713},{"x":50.142857142857146,"y":22.495606326889277},{"x":50.42857142857143,"y":19.404606984263275},{"x":51.57142857142857,"y":19.232884798561827},{"x":48.285714285714285,"y":15.45499671313004}]},
+  {"name":"대흥동","points":[{"x":51.42857142857142,"y":25.414883483813846},{"x":54.714285714285715,"y":21.121828841277722},{"x":55.714285714285715,"y":22.66732851259072},{"x":56.99999999999999,"y":21.980439769784947},{"x":58.42857142857143,"y":23.86938381250084},{"x":56.714285714285715,"y":24.89971692670951},{"x":56.99999999999999,"y":26.788660969425404},{"x":53,"y":28.16243845503696},{"x":51.42857142857142,"y":27.303827526529734}]},
+  {"name":"오류동","points":[{"x":44.142857142857146,"y":19.232884798561827},{"x":43.142857142857146,"y":25.243161298112398},{"x":45.42857142857143,"y":24.212828183903728},{"x":46.57142857142857,"y":26.788660969425404},{"x":49.42857142857143,"y":25.243161298112398}]},
+  {"name":"태평1동","points":[{"x":43.42857142857143,"y":18.202551684353157},{"x":44.714285714285715,"y":19.061162612860382},{"x":43,"y":25.243161298112398},{"x":42.142857142857146,"y":25.758327855216734},{"x":39.85714285714286,"y":23.525939441097947}]},
+  {"name":"문화1동","points":[{"x":46.57142857142857,"y":26.960383155126845},{"x":49.57142857142857,"y":25.071439112410953},{"x":51.57142857142857,"y":25.243161298112398},{"x":50.142857142857146,"y":29.021049383544185},{"x":52,"y":30.56654905485719},{"x":51.28571428571429,"y":33.3141040260803},{"x":51.57142857142857,"y":36.92026992581065},{"x":53.28571428571428,"y":36.92026992581065},{"x":54,"y":38.80921396852655},{"x":54,"y":41.04160238264532},{"x":51.857142857142854,"y":41.21332456834677},{"x":51.42857142857142,"y":38.98093615422798},{"x":48.857142857142854,"y":37.0919921115121},{"x":48.714285714285715,"y":33.3141040260803},{"x":46.285714285714285,"y":31.59688216906586},{"x":46,"y":29.536215940648518}]},
+  {"name":"유천2동","points":[{"x":43,"y":25.243161298112398},{"x":45.285714285714285,"y":24.041105998202283},{"x":46.57142857142857,"y":26.445216598022515},{"x":46,"y":30.2231046834543},{"x":43.857142857142854,"y":31.25343779766297}]},
+  {"name":"유천1동","points":[{"x":39,"y":30.051382497752854},{"x":39.57142857142858,"y":31.425159983364416},{"x":41.285714285714285,"y":30.56654905485719},{"x":42.57142857142857,"y":31.94032654046875},{"x":44,"y":31.425159983364416},{"x":43.42857142857143,"y":24.89971692670951},{"x":42.285714285714285,"y":25.58660566951529},{"x":41.42857142857143,"y":28.84932719784274}]},
+  {"name":"태평2동","points":[{"x":39.85714285714286,"y":23.86938381250084},{"x":41.85714285714286,"y":25.758327855216734},{"x":41.285714285714285,"y":28.505882826439848},{"x":38.714285714285715,"y":30.56654905485719},{"x":38,"y":27.647271897932622}]},
+  {"name":"신성동","points":[{"x":37,"y":36.7485477401092},{"x":39.42857142857143,"y":31.081715611961524},{"x":41.14285714285714,"y":30.394826869155743},{"x":42.857142857142854,"y":32.112048726170194},{"x":43.857142857142854,"y":31.25343779766297},{"x":43.57142857142857,"y":33.6575483974832},{"x":42.714285714285715,"y":34.172714954587526},{"x":43.57142857142857,"y":34.68788151169186},{"x":44.857142857142854,"y":37.60715866861643},{"x":41.57142857142857,"y":36.57682555440776}]},
+  {"name":"문화2동","points":[{"x":43.857142857142854,"y":31.25343779766297},{"x":46.14285714285714,"y":30.051382497752854},{"x":46.285714285714285,"y":31.425159983364416},{"x":48.57142857142857,"y":33.3141040260803},{"x":48.857142857142854,"y":36.92026992581065},{"x":46.57142857142857,"y":37.43543648291499},{"x":46.14285714285714,"y":36.405103368706314},{"x":44.857142857142854,"y":37.43543648291499},{"x":43.714285714285715,"y":34.51615932599042},{"x":42.714285714285715,"y":34.172714954587526},{"x":43.714285714285715,"y":33.6575483974832}]},
+  {"name":"대사동","points":[{"x":56.14285714285714,"y":37.60715866861643},{"x":53.85714285714286,"y":39.32438052563087},{"x":53.142857142857146,"y":36.57682555440776},{"x":51.57142857142857,"y":36.7485477401092},{"x":51.28571428571429,"y":32.79893746897598},{"x":52.142857142857146,"y":30.051382497752854},{"x":50,"y":28.84932719784274},{"x":51.28571428571429,"y":25.243161298112398},{"x":51.42857142857142,"y":27.13210534082829},{"x":53.142857142857146,"y":28.334160640738403},{"x":57.14285714285714,"y":26.788660969425404},{"x":55.714285714285715,"y":29.536215940648518},{"x":55.42857142857143,"y":34.68788151169186}]},
+  {"name":"부사동","points":[{"x":56.99999999999999,"y":26.61693878372396},{"x":58.14285714285714,"y":26.101772226619623},{"x":59.42857142857143,"y":30.394826869155743},{"x":58.71428571428572,"y":30.90999342626008},{"x":60.14285714285714,"y":31.94032654046875},{"x":55.85714285714286,"y":37.43543648291499},{"x":55.285714285714285,"y":34.344437140288974},{"x":55.57142857142857,"y":29.021049383544185}]},
+  {"name":"문창동","points":[{"x":60.14285714285714,"y":31.768604354767305},{"x":61,"y":31.081715611961524},{"x":60.285714285714285,"y":27.13210534082829},{"x":58.285714285714285,"y":23.697661626799395},{"x":56.714285714285715,"y":24.727994741008064},{"x":56.99999999999999,"y":26.273494412321067},{"x":57.99999999999999,"y":25.93005004091818},{"x":59.42857142857143,"y":30.2231046834543},{"x":58.42857142857143,"y":30.90999342626008}]},
+  {"name":"석교동","points":[{"x":56.00000000000001,"y":37.26371429721354},{"x":56.85714285714286,"y":38.6374917828251},{"x":60.42857142857143,"y":37.950603040019324},{"x":62,"y":34.344437140288974},{"x":64.71428571428571,"y":34.51615932599042},{"x":64,"y":32.112048726170194},{"x":60.857142857142854,"y":31.081715611961524}]},
+  {"name":"호동","points":[{"x":54.85714285714286,"y":41.21332456834677},{"x":53.85714285714286,"y":40.86988019694388},{"x":53.85714285714286,"y":39.32438052563087},{"x":56.00000000000001,"y":37.43543648291499},{"x":56.85714285714286,"y":38.6374917828251},{"x":60.42857142857143,"y":38.122325225720765},{"x":62,"y":34.172714954587526},{"x":65,"y":34.68788151169186},{"x":66,"y":36.57682555440776},{"x":64.42857142857143,"y":37.0919921115121},{"x":63,"y":41.04160238264532},{"x":61.285714285714285,"y":40.86988019694388},{"x":58.42857142857143,"y":43.617435168167},{"x":55.714285714285715,"y":43.44571298246556}]},
+  {"name":"옥계동","points":[{"x":64.57142857142857,"y":37.26371429721354},{"x":65.85714285714286,"y":36.405103368706314},{"x":67.14285714285714,"y":37.43543648291499},{"x":68,"y":41.55676893974966},{"x":69.28571428571428,"y":43.10226861106267},{"x":67,"y":42.93054642536122},{"x":65.42857142857143,"y":42.243657682555444},{"x":64.14285714285714,"y":43.10226861106267},{"x":63.28571428571429,"y":40.698158011242434}]},
+  {"name":"사정동","points":[{"x":37.142857142857146,"y":37.0919921115121},{"x":36.142857142857146,"y":42.243657682555444},{"x":37.857142857142854,"y":43.27399079676411},{"x":39,"y":46.536712325091564},{"x":41.85714285714286,"y":44.64776828237567},{"x":44.285714285714285,"y":47.22360106789734},{"x":47.714285714285715,"y":44.64776828237567},{"x":47.714285714285715,"y":42.243657682555444},{"x":51.857142857142854,"y":41.21332456834677},{"x":51.28571428571429,"y":38.6374917828251},{"x":48.714285714285715,"y":36.92026992581065},{"x":46.714285714285715,"y":37.60715866861643},{"x":46,"y":36.57682555440776},{"x":44.42857142857143,"y":37.43543648291499},{"x":41.57142857142857,"y":36.23338118300487}]},
+  {"name":"안영동","points":[{"x":37.142857142857146,"y":56.15315472437248},{"x":39.85714285714286,"y":52.546988824642135},{"x":39,"y":46.02154576798723},{"x":37.714285714285715,"y":44.132601725271336},{"x":35.42857142857142,"y":42.071935496853996},{"x":32.285714285714285,"y":46.708434510793005},{"x":34.14285714285714,"y":54.60765505305947}]},
+  {"name":"침산동","points":[{"x":40.714285714285715,"y":60.61793155261004},{"x":42.142857142857146,"y":58.04209876708837},{"x":45.42857142857143,"y":57.18348783858115},{"x":44.142857142857146,"y":54.779377238760915},{"x":44.714285714285715,"y":51.17321133903058},{"x":44.285714285714285,"y":47.39532325359879},{"x":41.85714285714286,"y":45.16293483948},{"x":39.14285714285714,"y":46.708434510793005},{"x":40.285714285714285,"y":52.89043319604503},{"x":37.142857142857146,"y":56.496599095775366}]},
+  {"name":"무수동","points":[{"x":55.285714285714285,"y":59.24415406699849},{"x":52.42857142857142,"y":57.011765652879696},{"x":48.142857142857146,"y":54.779377238760915},{"x":45,"y":52.203544453239246},{"x":44.857142857142854,"y":47.22360106789734},{"x":48,"y":44.64776828237567},{"x":48,"y":42.415379868256885},{"x":54.142857142857146,"y":41.21332456834677},{"x":51.57142857142857,"y":49.79943385341902},{"x":52.142857142857146,"y":53.57732193885081},{"x":54.142857142857146,"y":54.26421068165658},{"x":55.285714285714285,"y":56.32487691007392}]},
+  {"name":"구완동","points":[{"x":57.14285714285714,"y":60.96137592401293},{"x":58.14285714285714,"y":58.72898750989415},{"x":60.857142857142854,"y":55.63798816726814},{"x":59.285714285714285,"y":52.203544453239246},{"x":58.285714285714285,"y":52.546988824642135},{"x":57.714285714285715,"y":50.31460041052335},{"x":59.285714285714285,"y":49.11254511061324},{"x":55.714285714285715,"y":43.44571298246556},{"x":54.42857142857142,"y":41.04160238264532},{"x":52,"y":49.79943385341902},{"x":52.42857142857142,"y":53.40559975314936},{"x":54,"y":53.57732193885081},{"x":55.85714285714286,"y":56.84004346717826},{"x":55.42857142857143,"y":60.27448718120715}]},
+  {"name":"목달동","points":[{"x":53.42857142857142,"y":66.79993023786206},{"x":51.42857142857142,"y":63.70893089523605},{"x":48.57142857142857,"y":65.4261527522505},{"x":45.714285714285715,"y":61.304820295415816},{"x":45.57142857142858,"y":57.011765652879696},{"x":44.42857142857143,"y":54.779377238760915},{"x":44.857142857142854,"y":52.203544453239246},{"x":52.28571428571429,"y":57.18348783858115},{"x":55.00000000000001,"y":59.75932062410282},{"x":56.99999999999999,"y":61.304820295415816},{"x":57.14285714285714,"y":64.05237526663893}]},
+  {"name":"정생동","points":[{"x":45.57142857142858,"y":77.96187230845597},{"x":40,"y":76.9315391942473},{"x":41.285714285714285,"y":71.60815143750253},{"x":39.42857142857143,"y":65.94131930935482},{"x":42.142857142857146,"y":58.04209876708837},{"x":45.14285714285714,"y":57.52693220998404},{"x":45.285714285714285,"y":61.81998685252016},{"x":48.285714285714285,"y":65.76959712365338},{"x":51.42857142857142,"y":64.22409745234039},{"x":52.714285714285715,"y":66.6282080521606},{"x":49.857142857142854,"y":71.9515958089054},{"x":50,"y":75.90120608003865},{"x":46.42857142857143,"y":75.72948389433719}]},
+  {"name":"금동","points":[{"x":50.42857142857143,"y":75.72948389433719},{"x":54.714285714285715,"y":80.19426072257477},{"x":58.857142857142854,"y":81.05287165108199},{"x":62,"y":70.7495405089953},{"x":56.85714285714286,"y":64.39581963804183},{"x":53,"y":67.14337460926495},{"x":50,"y":71.77987362320395}]},
+  {"name":"어남동","points":[{"x":52.714285714285715,"y":92.72998027878023},{"x":48.714285714285715,"y":88.09348126484122},{"x":49,"y":85.68937066502099},{"x":46.85714285714286,"y":84.83075973651377},{"x":45.285714285714285,"y":78.30531667985886},{"x":46.57142857142857,"y":75.72948389433719},{"x":50.142857142857146,"y":76.24465045144153},{"x":54.714285714285715,"y":80.70942727967909},{"x":55.14285714285714,"y":89.29553656475134},{"x":55.57142857142857,"y":90.84103623606434}]}
+];
+
+// 축제 데이터 병합
+REGIONS.forEach(r => {
+  r.festival = FESTIVAL_DATA[r.name] || null;
+});
+
+// ── DOM refs ──
+const mapArea   = document.getElementById('mapArea');
+const noImage   = document.getElementById('noImage');
+const imgInput  = document.getElementById('imgInput');
+const imgStatus = document.getElementById('imgStatus');
+const sidePanel = document.getElementById('sidePanel');
+const tooltip   = document.getElementById('cursorTooltip');
+const ttDong    = document.getElementById('ttDong');
+const ttFestival= document.getElementById('ttFestival');
+
+let mapImg = null;
+let mapSvg = null;
+
+// ── 이미지 로드 ──
+imgInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) loadMapImage(file);
+});
+
+function loadMapImage(file) {
+  const url = URL.createObjectURL(file);
+  buildMap(url, file.name);
+}
+
+function buildMap(src, filename) {
+  // 기존 내용 교체
+  mapArea.innerHTML = '';
+
+  const container = document.createElement('div');
+  container.className = 'map-container';
+
+  mapImg = document.createElement('img');
+  mapImg.src = src;
+  mapImg.alt = '중구 지도';
+  mapImg.draggable = false;
+  container.appendChild(mapImg);
+
+  mapSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  container.appendChild(mapSvg);
+
+  mapArea.appendChild(container);
+
+  mapImg.onload = () => {
+    renderRegions();
+    imgStatus.textContent = `✓ ${filename}`;
+    imgStatus.className = 'img-status loaded';
+  };
+  mapImg.onerror = () => {
+    imgStatus.textContent = '이미지를 불러올 수 없습니다';
+  };
+
+  window.addEventListener('resize', renderRegions);
+}
+
+// ── 영역 렌더링 ──
+function renderRegions() {
+  if (!mapSvg) return;
+  mapSvg.innerHTML = '';
+
+  const rect = mapSvg.getBoundingClientRect();
+  if (rect.width === 0) { setTimeout(renderRegions, 80); return; }
+
+  REGIONS.forEach(r => {
+    const hasFestival = !!r.festival;
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.style.cursor = 'pointer';
+
+    const pts = r.points
+      .map(p => `${(p.x / 100) * rect.width},${(p.y / 100) * rect.height}`)
+      .join(' ');
+
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', pts);
+
+    // 기본 상태: 완전 투명 (단, hit area 유지를 위해 fill="transparent" 사용)
+    poly.setAttribute('fill', 'transparent');
+    poly.setAttribute('stroke', 'transparent');
+    poly.setAttribute('stroke-width', '0');
+    poly.style.transition = 'fill 0.12s, stroke 0.12s';
+
+    g.appendChild(poly);
+
+    // hover 이벤트
+    g.addEventListener('mouseenter', (e) => {
+      // hover 시: 아주 연한 하이라이트만 표시
+      poly.setAttribute('fill', hasFestival ? 'rgba(37,99,235,0.12)' : 'rgba(0,0,0,0.05)');
+      poly.setAttribute('stroke', hasFestival ? 'rgba(37,99,235,0.4)' : 'rgba(100,100,100,0.2)');
+      poly.setAttribute('stroke-width', '1.5');
+      showTooltip(r, e);
+      showSidePanel(r);
+    });
+
+    g.addEventListener('mousemove', (e) => {
+      moveTooltip(e);
+    });
+
+    g.addEventListener('mouseleave', () => {
+      poly.setAttribute('fill', 'transparent');
+      poly.setAttribute('stroke', 'transparent');
+      poly.setAttribute('stroke-width', '0');
+      hideTooltip();
+    });
+
+    g.addEventListener('click', () => {
+      showSidePanel(r);
+    });
+
+    mapSvg.appendChild(g);
+  });
+}
+
+// ── 툴팁 ──
+function showTooltip(r, e) {
+  ttDong.textContent = r.name;
+  ttFestival.textContent = r.festival ? '🎪 ' + r.festival.name : '';
+  tooltip.style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const x = e.clientX + 14;
+  const y = e.clientY - 10;
+  const tw = tooltip.offsetWidth;
+  const th = tooltip.offsetHeight;
+  tooltip.style.left = (x + tw > window.innerWidth - 10 ? e.clientX - tw - 14 : x) + 'px';
+  tooltip.style.top  = (y + th > window.innerHeight - 10 ? e.clientY - th - 10 : y) + 'px';
+}
+
+function hideTooltip() {
+  tooltip.style.display = 'none';
+}
+
+// ── 사이드 패널 ──
+function showSidePanel(r) {
+  const f = r.festival;
+  let html = '';
+
+  html += `<div class="dong-title">${r.name}</div>`;
+  html += `<div class="dong-badge ${f ? 'badge-festival' : 'badge-none'}">${f ? '🎪 축제 있음' : '축제 없음'}</div>`;
+  html += `<div class="divider"></div>`;
+
+  if (f) {
+    html += `
+      <div class="festival-card">
+        <div class="fc-name">${f.name}</div>
+        ${f.date  ? `<div class="fc-row"><span class="fc-icon">📅</span><span>${f.date}</span></div>` : ''}
+        ${f.place ? `<div class="fc-row"><span class="fc-icon">📍</span><span>${f.place}</span></div>` : ''}
+        ${f.note  ? `<div class="fc-row"><span class="fc-icon">💬</span><span>${f.note}</span></div>`  : ''}
+      </div>`;
+  } else {
+    html += `<div class="no-festival-msg">이 동의 등록된<br>축제 정보가 없습니다</div>`;
+  }
+
+  sidePanel.innerHTML = html;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>대전 중구 동별 축제 지도</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- 상단 바 -->
+  <header class="map-top">
+    <a href="../index.html" class="map-top__back" aria-label="중구청 메인으로 돌아가기">
+      ← 중구청 메인
+    </a>
+    <h1 class="map-top__title">중구 축제 지도</h1>
+  </header>
+
+  <!-- 본문 레이아웃 -->
+  <main class="map-layout">
+    <!-- 지도 -->
+    <section class="map-canvas-wrap" aria-label="중구 지도">
+      <div id="map" class="map-canvas"></div>
+
+      <!-- 범례 -->
+      <div class="map-legend">
+        <span><i class="dot dot--yes"></i> 2026 축제 진행 동</span>
+        <span><i class="dot dot--no"></i> 정보 없음</span>
+        <span class="hint">동 마커를 클릭하세요</span>
+      </div>
+    </section>
+
+    <!-- 사이드 패널 -->
+    <aside class="map-panel" aria-label="동별 정보 패널">
+      <div class="map-panel__scroll">
+        <header class="map-panel__head">
+          <p class="eyebrow">DONG · FESTIVAL</p>
+          <h2>동을 선택해 축제를 만나보세요</h2>
+          <div class="map-panel__stats">
+            <span><strong id="totalFests">0</strong>개 축제</span>
+            <span class="bar" aria-hidden="true"></span>
+            <span><strong id="totalDongs">0</strong>개 동</span>
+          </div>
+        </header>
+
+        <!-- 안내 -->
+        <div class="map-panel__hint" id="panelHint">
+          <div class="hint-icon" aria-hidden="true">📍</div>
+          <p>지도의 마커를 클릭하면<br>해당 동의 축제 상세가 표시됩니다.</p>
+        </div>
+
+        <!-- 동 상세 -->
+        <div id="panelContent" class="map-panel__content"></div>
+
+        <!-- 축제가 있는 동 리스트 -->
+        <section class="dong-list">
+          <h3>2026 축제가 있는 동</h3>
+          <ul id="dongList"></ul>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Leaflet -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="script.js?v=20260615"></script>
+</body>
+</html>
